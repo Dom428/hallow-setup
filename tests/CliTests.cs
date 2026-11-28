@@ -575,13 +575,53 @@ namespace HallowSetup.Tests
             }
 
             // ---- the window at 1366x768: the app list scrolls, the buttons and the footer stay inside
+            // v1.24: in full test mode - the local stand-in (Hub has a newer release, so a row shows Update; nothing goes online), a made-up
+            // Run key and registry root (only read), temp folders
             var snap = Path.Combine(tmp, "snap");
-            var s2 = Setup_(exe, "--snap \"" + snap + "\"", new Dictionary<string, string> { { "HALLOW_SETUP_LOCAL", local }, { "HALLOW_SETUP_TOOLKIT", Path.Combine(tmp, "toolkit") } }, 120000);
+            Tuple<int, string> s2;
+            using (var gh2 = new FakeGitHub()) {
+            gh2.Release("Hub", "v99.0", new byte[] { 1 });
+            var senv = new Dictionary<string, string> { { "HALLOW_SETUP_API", gh2.Url }, { "HALLOW_SETUP_LOCAL", local }, { "HALLOW_SETUP_TOOLKIT", Path.Combine(tmp, "toolkit") },
+                { "HALLOW_SETUP_RUNKEY", @"Software\HallowSetupTestNoSuchKey\Run" }, { "HALLOW_SETUP_REGROOT", @"Software\HallowSetupTestNoSuchKey" }, { "HALLOW_SHIELD_REGROOT", @"Software\HallowSetupTestNoSuchKey" },
+                { "HALLOW_SETUP_APPDATA", Path.Combine(tmp, "snap-appdata") }, { "HALLOW_SETUP_PROGRAMS", Path.Combine(tmp, "snap-programs") }, { "HALLOW_SETUP_DESKTOP", Path.Combine(tmp, "snap-desktop") },
+                { "HALLOW_SETUP_PROGRAMDATA", Path.Combine(tmp, "snap-programdata") }, { "HALLOW_SETUP_PIPE", "HallowSetupSnapTest" }, { "HALLOW_SETUP_DRYRUN", "1" } };
+            s2 = Setup_(exe, "--snap \"" + snap + "\"", senv, 120000);
+            Ok(!gh2.Hits.Any(h => h.StartsWith("/dl/")), "1.24: the snapshots download nothing");
+            }
             var lay = File.Exists(Path.Combine(snap, "layout-728.txt")) ? File.ReadAllText(Path.Combine(snap, "layout-728.txt")) : "";
             Func<string, int> num = k => { var m = System.Text.RegularExpressions.Regex.Match(lay, k + "=(\\d+)"); return m.Success ? int.Parse(m.Groups[1].Value) : -1; };
             Ok(s2.Item1 == 0 && num("height") > 0 && num("scrollable") > 0 && num("viewport") > 150, "1366x768: the app list scrolls (" + lay + ")");
             Ok(num("buttons") > 0 && num("buttons") <= num("height") && num("footer") <= num("height") + 1, "1366x768: Install ticked / Check for updates and the footer are inside the window");
-            Ok(num("rows") == Setup.Apps.Count + 2, "1366x768: every app, Shield and the 'also in the family' card are in the list");
+            Ok(num("rows") == Setup.Apps.Count + 1 + Setup.Others.Count, "1366x768: every app, Shield and the family parts are in the list (" + num("rows") + ")");
+            Ok(num("sections") == Setup.Sections.Length + 1, "1.24: the catalogue is in " + Setup.Sections.Length + " sections plus 'Elsewhere in the family' (" + num("sections") + ")");
+            Ok(num("right") > 0 && num("right") <= num("width"), "1.24: Install ticked is inside the window");
+            foreach (var n in new[] { "main-narrow.png", "menu-main.png", @"light\main-narrow.png" }) Ok(File.Exists(Path.Combine(snap, n)), "1.24: snapshot " + n);
+            CatalogueTests(tmp);
+        }
+
+        // v1.24: the sections and Open (test mode: nothing is started)
+        static void CatalogueTests(string tmp)
+        {
+            Ok(Setup.Apps.All(a => Setup.Sections.Contains(Setup.Section(a.Name))) && Setup.Sections.Contains(Setup.Section("Shield")), "1.24: every app and Hallow Shield has a section");
+            Ok(Setup.Section("Hub") == "Gaming" && Setup.Section("Toolkit") == "PC care" && Setup.Section("Keys") == "Privacy & security" && Setup.Section("Nothing") == "More", "1.24: sections - Hub in Gaming, Toolkit in PC care, an unknown app under More");
+            Ok(Setup.Sections.All(s => Setup.Apps.Any(a => Setup.Section(a.Name) == s)), "1.24: no empty section");
+            var names = new[] { "HALLOW_SETUP_API", "HALLOW_SETUP_LOCAL", "HALLOW_SETUP_TOOLKIT", "HALLOW_SETUP_PROGRAMS", "HALLOW_SETUP_DESKTOP" };
+            var keep = names.ToDictionary(n => n, n => Environment.GetEnvironmentVariable(n));
+            var lo = Path.Combine(tmp, "open-local"); var tk = Path.Combine(tmp, "open-toolkit"); var pr = Path.Combine(tmp, "open-programs"); var de = Path.Combine(tmp, "open-desktop");
+            try
+            {
+                Environment.SetEnvironmentVariable("HALLOW_SETUP_API", "http://127.0.0.1:9/unused"); Environment.SetEnvironmentVariable("HALLOW_SETUP_LOCAL", lo); Environment.SetEnvironmentVariable("HALLOW_SETUP_TOOLKIT", tk);
+                Environment.SetEnvironmentVariable("HALLOW_SETUP_PROGRAMS", pr); Environment.SetEnvironmentVariable("HALLOW_SETUP_DESKTOP", de);
+                var hub = Setup.Find("Hub"); var tool = Setup.Find("Toolkit");
+                Ok(Setup.Open(hub).Contains("isn't installed") && Setup.OpenTarget(hub) == null, "1.24: Open - not installed");
+                Directory.CreateDirectory(Path.GetDirectoryName(hub.Exe)); File.WriteAllText(hub.Exe, "stand-in");
+                Ok(Setup.OpenTarget(hub) == hub.Exe && Setup.Open(hub).StartsWith("Test run - would open HallowHub.exe"), "1.24: Open starts the app's own exe (test mode: nothing started)");
+                Directory.CreateDirectory(tk); File.WriteAllText(tool.Exe, "# stand-in");
+                Ok(Setup.OpenTarget(tool) == null && Setup.Open(tool).Contains("shortcut"), "1.24: Open Toolkit without a shortcut - says where it starts from");
+                Directory.CreateDirectory(de); File.WriteAllText(Path.Combine(de, "Hallow Toolkit.lnk"), "stand-in");
+                Ok(Setup.OpenTarget(tool) == Path.Combine(de, "Hallow Toolkit.lnk") && Setup.Open(tool).StartsWith("Test run"), "1.24: Open Toolkit uses its own shortcut (it starts as admin)");
+            }
+            finally { foreach (var kv in keep) Environment.SetEnvironmentVariable(kv.Key, kv.Value); }
         }
     }
 }

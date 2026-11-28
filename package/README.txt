@@ -11,8 +11,9 @@ WHAT IT DOES
 - Install / Update downloads that app's release from GitHub only when you click, checks it against
   GitHub's SHA-256 checksum, and runs the app's own installer as you (never as admin).
 - Hallow Toolkit installs as admin: Setup starts its installer and Windows asks you first.
-- Start with Windows: the same switch as in each app's own Settings.
-- Uninstall (bin button): closes the app, removes it, and keeps your settings unless you tick them.
+- Open: starts an installed app (Hallow Toolkit opens from its own shortcut - it runs as admin).
+- Start with Windows: the same switch as in each app's own Settings (in the row's ... More menu).
+- Uninstall (in the row's ... More menu): closes the app, removes it, and keeps your settings unless you tick them.
   Everything goes to the Recycle Bin. Backups, clips and your password and finance vaults are never touched.
 
 HALLOW SHIELD (BROWSER EXTENSION)
@@ -23,6 +24,12 @@ HALLOW SHIELD (BROWSER EXTENSION)
 - Uninstall moves the folder to the Recycle Bin; remove Shield's card in the browser yourself.
 - Shield 1.6 and newer: Setup also registers the Hallow family bridge for your user (no admin), so Hallow Hub and
   Remote can show what Shield blocked - only once you turn on "Share counts with Hallow apps on this PC" in Shield.
+
+WHAT'S NEW IN 1.24
+- A cleaner, calmer look matching Hallow Hub: a slim top bar, the apps in sections (Gaming, Everyday, Privacy &
+  security, Home & life, PC care) with calm rows - icon, name, one line and one action: Install, Update or Open.
+  Start with Windows, Reinstall and Uninstall are in each row's ... More menu; Light / Dark is in the top bar's.
+- The uninstall dialog and "Also remove my settings and data" work exactly as before.
 
 WHAT'S NEW IN 1.23
 - Hallow Doctor, Hallow Updates, Hallow Switch, Hallow Clock and Hallow Fonts are in the list. Updates, Switch and

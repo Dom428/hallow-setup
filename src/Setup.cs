@@ -118,6 +118,36 @@ namespace HallowSetup
             new FamilyPart { Name = "Places", Icon = "location-dot", Kind = "server", Desc = "Private family location sharing on your own server (OwnTracks on the phones). It runs in Docker on your NAS - see its NAS-DEPLOY.md." },
             new FamilyPart { Name = "Authenticator", Icon = "lock", Kind = "phone", Desc = "Your 2FA codes on your phone: an installable web app that Hallow Remote 1.19+ delivers to your phone (Home > Authenticator)." },
         };
+        // v1.24: the window shows the catalogue in sections (only the window - Apps keeps its order for installs and --list).
+        // Hallow Shield goes in "Privacy & security"; an app missing here shows under "More".
+        public static readonly string[] Sections = { "Gaming", "Everyday", "Privacy & security", "Home & life", "PC care" };
+        static readonly Dictionary<string, string> SectionOf = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
+            { "Hub", "Gaming" }, { "Overlay", "Gaming" }, { "Clips", "Gaming" }, { "Vault", "Gaming" }, { "Mixer", "Gaming" }, { "Remote", "Gaming" }, { "Gear", "Gaming" },
+            { "Browser", "Everyday" }, { "Files", "Everyday" }, { "Find", "Everyday" }, { "Notes", "Everyday" }, { "Paint", "Everyday" }, { "Capture", "Everyday" },
+            { "Switch", "Everyday" }, { "Clock", "Everyday" }, { "Fonts", "Everyday" }, { "Email", "Everyday" }, { "Torrents", "Everyday" },
+            { "Keys", "Privacy & security" }, { "Guard", "Privacy & security" }, { "VPN", "Privacy & security" }, { "Shield", "Privacy & security" },
+            { "Home", "Home & life" }, { "Financials", "Home & life" }, { "Assist", "Home & life" },
+            { "Tasks", "PC care" }, { "Net", "PC care" }, { "Display", "PC care" }, { "Doctor", "PC care" }, { "Updates", "PC care" }, { "Uninstall", "PC care" }, { "Toolkit", "PC care" },
+        };
+        public static string Section(string name) { string s; return name != null && SectionOf.TryGetValue(name, out s) ? s : "More"; }
+
+        // v1.24: Open - starts the installed app (its exe; Hallow Toolkit: its own Start menu / Desktop shortcut, since it starts as admin).
+        // Test mode never starts anything.
+        public static string OpenTarget(HallowApp a)
+        {
+            if (a == null || !a.Installed) return null;
+            return a.IsToolkit ? Uninstaller.Shortcuts(a).FirstOrDefault(File.Exists) : a.Exe;
+        }
+        public static string Open(HallowApp a)
+        {
+            if (a == null || !a.Installed) return (a == null ? "That app" : a.Title) + " isn't installed.";
+            var t = OpenTarget(a);
+            if (t == null) return "Open Hallow Toolkit from its Desktop or Start menu shortcut.";
+            if (TestMode) return "Test run - would open " + Path.GetFileName(t) + ".";
+            Process.Start(new ProcessStartInfo(t) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(t) });
+            return "Opening " + a.Title + "...";
+        }
+
         // v1.18: an app or part by name for the command line: "Hub", "hub", "Hallow Hub", "HallowHub" all work
         public static string Norm(string name)
         {

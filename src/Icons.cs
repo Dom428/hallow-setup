@@ -20,6 +20,7 @@ namespace HallowSetup
         static readonly Dictionary<string, string> Labels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
             { "Install", "download" }, { "Update", "arrows-rotate" }, { "Reinstall", "arrows-rotate" }, { "Up to date", "check" }, { "Open", "arrow-up-right-from-square" },
             { "Check for updates", "arrows-rotate" }, { "Install ticked", "download" }, { "x", "xmark" }, { "OK", "check" }, { "Uninstall", "trash-can" }, { "Cancel", "xmark" },
+            { "More", "ellipsis" }, { "Open its page", "arrow-up-right-from-square" },   // v1.24: the More buttons, the family parts' pages
         };
         static readonly string[][] Prefixes = { new[] { "Install ticked", "download" }, new[] { "Update Hallow Setup", "arrows-rotate" } };
         public static string ForLabel(string label)

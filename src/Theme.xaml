@@ -140,6 +140,65 @@
         <Setter Property="Foreground" Value="#1A0E04"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
+    <!-- v1.24 (from Hallow Hub 2.28): quiet secondary buttons - transparent, the hover fills the row a little. Tag="icon" = icon only. -->
+    <Style x:Key="Ghost" TargetType="ButtonBase">
+        <Setter Property="Foreground" Value="#CFC8DC"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Padding" Value="10,6"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ButtonBase">
+                    <Grid>
+                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8"/>
+                        <Border x:Name="hl" Background="#FFFFFF" Opacity="0" CornerRadius="8"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}">
+                            <Path x:Name="ic" Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource IconConv}}"
+                                  Visibility="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource IconVis}}"
+                                  Margin="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource IconGap}}"
+                                  Fill="{TemplateBinding Foreground}" Stretch="Uniform" Width="14" Height="14" VerticalAlignment="Center"/>
+                            <ContentPresenter x:Name="cp" VerticalAlignment="Center"
+                                  Visibility="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource LabelVis}}"/>
+                        </StackPanel>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hl" Property="Opacity" Value="0.08"/><Setter Property="Foreground" Value="#ECE8F4"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="hl" Property="Opacity" Value="0.14"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
+                        <Trigger Property="Tag" Value="icon"><Setter TargetName="cp" Property="Visibility" Value="Collapsed"/><Setter TargetName="ic" Property="Margin" Value="0"/></Trigger>
+                        <Trigger Property="ToggleButton.IsChecked" Value="True"><Setter TargetName="hl" Property="Opacity" Value="0.12"/><Setter Property="Foreground" Value="#ECE8F4"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- v1.24: tick boxes - a small rounded box, filled with the text colour when ticked (neutral, so the accent stays for the actions) -->
+    <Style TargetType="CheckBox">
+        <Setter Property="Foreground" Value="#ECE8F4"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <DockPanel Background="Transparent">
+                        <Grid x:Name="box" DockPanel.Dock="Left" Width="16" Height="16" Margin="0,1,0,0" VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                            <Border x:Name="frame" CornerRadius="4" BorderThickness="1.5" BorderBrush="#58566A" Background="Transparent"/>
+                            <Path x:Name="tick" Data="M3.5,8.2 L6.7,11.2 L12.5,4.8" Stroke="#16121C" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed"/>
+                        </Grid>
+                        <ContentPresenter x:Name="cp" Margin="10,0,0,0" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                    </DockPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="frame" Property="BorderBrush" Value="#8F88A0"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="frame" Property="Background" Value="#ECE8F4"/><Setter TargetName="frame" Property="BorderBrush" Value="#ECE8F4"/><Setter TargetName="tick" Property="Visibility" Value="Visible"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="box" Property="Opacity" Value="0.45"/></Trigger>
+                        <Trigger Property="Content" Value="{x:Null}"><Setter TargetName="cp" Property="Visibility" Value="Collapsed"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <!-- On/off switch: green = on, grey = off -->
     <Style x:Key="Switch" TargetType="CheckBox">
         <Setter Property="Foreground" Value="#ECE8F4"/>
@@ -285,15 +344,28 @@
                 <ControlTemplate TargetType="MenuItem">
                     <Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="10,7,18,7">
                         <StackPanel Orientation="Horizontal">
-                            <ContentPresenter ContentSource="Icon" Width="16" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <Grid Width="16" Margin="0,0,10,0" VerticalAlignment="Center">
+                                <ContentPresenter ContentSource="Icon"/>
+                                <!-- v1.24: a tick for the checkable items (Look, Start with Windows) -->
+                                <Path x:Name="chk" Data="M2,8 L6,12 L14,3.5" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed" VerticalAlignment="Center"/>
+                            </Grid>
                             <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="chk" Property="Visibility" Value="Visible"/></Trigger>
                         <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="b" Property="Background" Value="#3A3248"/></Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- v1.24: a thin line between groups in the More menus -->
+    <Style x:Key="MenuSep" TargetType="Separator">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Separator"><Border Height="1" Background="#3A3248" Margin="8,4"/></ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
@@ -307,15 +379,15 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <!-- v1.8 (from Hallow Keys): thin dark scroll bars -->
+    <!-- v1.8 (from Hallow Keys): thin dark scroll bars; v1.24 (Hallow Hub 2.28): slimmer - a rounded thumb, no arrows or track -->
     <Style x:Key="ScrollThumb" TargetType="Thumb">
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border x:Name="t" CornerRadius="4" Background="#3A3248" Margin="2"/>
+                    <Border x:Name="t" CornerRadius="3" Background="#3A3248" Margin="3,2,3,2"/>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t" Property="Background" Value="#58566A"/></Trigger>
-                        <Trigger Property="IsDragging" Value="True"><Setter TargetName="t" Property="Background" Value="#8F88A0"/></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t" Property="Background" Value="#55496A"/></Trigger>
+                        <Trigger Property="IsDragging" Value="True"><Setter TargetName="t" Property="Background" Value="#55496A"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

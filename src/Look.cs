@@ -112,6 +112,7 @@ namespace HallowSetup
             { "#C8414B", "#C2333F" },   // checked (red)
             { "#E05A64", "#D9545F" },
             { "#A98BE0", "#7A5CC0" },   // lilac
+            { "#CFC8DC", "#423B50" },   // v1.24: quiet (Ghost) button text
         };
         // Theme.xaml with the accent and (in light mode) the light palette
         public static string Theme(string xaml, string accent, bool light)

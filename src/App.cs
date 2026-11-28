@@ -29,6 +29,8 @@
 // v1.23: Hallow Doctor and Hallow Fonts (windowed: no Start with Windows), Hallow Updates, Hallow Switch and Hallow Clock (Start with Windows
 //       --tray) in the list; each hears "--cmd quit" first when uninstalled. Doctor / Updates / Fonts busy = wait; Doctor's dumps and reports,
 //       Updates' history, Clock's alarms and Fonts' collections go only when "Also remove my settings and data" is ticked (the dialog says so).
+// v1.24: a cleaner, calmer look matching Hallow Hub - a top bar, the catalogue in sections with calm rows (icon, name, one line, one action:
+//       Install / Update / Open; Start with Windows, Reinstall and Uninstall under each row's More), Look in the top bar's More menu, a slim status bar.
 using System;
 using System.Linq;
 using System.Reflection;
@@ -44,14 +46,14 @@ using System.Windows.Media.Imaging;
 [assembly: AssemblyTitle("Hallow Setup")]
 [assembly: AssemblyProduct("Hallow Setup")]
 [assembly: AssemblyDescription("Install and update the Hallow apps")]
-[assembly: AssemblyVersion("1.23.0.0")]
-[assembly: AssemblyFileVersion("1.23.0.0")]
+[assembly: AssemblyVersion("1.24.0.0")]
+[assembly: AssemblyFileVersion("1.24.0.0")]
 
 namespace HallowSetup
 {
     public static class Program
     {
-        public const string Version = "1.23";
+        public const string Version = "1.24";
         public static string AccentHex = "#F07820";
         static string ThemeXaml;
         // v1.10: Theme.xaml in light or dark with the Hallow accent picked in Hallow Toolkit (if any)
@@ -137,6 +139,8 @@ namespace HallowSetup
         static SolidColorBrush B(string hex) { return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)); }
         StackPanel rows; TextBlock status; Button checkBtn, tickedBtn, selfBtn; bool busy;
         ScrollViewer scroll; FrameworkElement stepsPanel; bool scrollToSteps;
+        DockPanel rootPanel; FrameworkElement statusBar;   // v1.24: top bar, the catalogue, a slim status bar
+        readonly System.Collections.Generic.Dictionary<HallowApp, FrameworkElement> rowOf = new System.Collections.Generic.Dictionary<HallowApp, FrameworkElement>();
         public string StartWith;   // v1.18: --install <App>: install it as soon as the window is open (asked for by Hub / Remote)
 
         public MainWindow()
@@ -161,41 +165,72 @@ namespace HallowSetup
             return Imaging.CreateBitmapSourceFromHIcon(ico.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
         }
 
+        // v1.24: the modern Hallow look (as Hallow Hub 2.28) - a top bar (Check for updates and a More menu with the Look), the page title
+        // with Install ticked, the catalogue in sections (calm rows: icon, name, one line, one action, the rest under each row's More),
+        // and a slim status bar. v1.8: the catalogue scrolls when the screen is too short for it.
         UIElement Build()
         {
-            var sp = new StackPanel();
-            var title = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
-            try { title.Children.Add(new Image { Source = AppIcon(), Width = 30, Height = 30, Margin = new Thickness(0, 0, 10, 0) }); } catch { }
-            title.Children.Add(new TextBlock { Text = "HALLOW", FontSize = 22, FontWeight = FontWeights.Bold, Foreground = B(Look.TextAccent(Program.AccentHex)), VerticalAlignment = VerticalAlignment.Center });
-            title.Children.Add(new TextBlock { Text = " SETUP", FontSize = 22, FontWeight = FontWeights.Light, VerticalAlignment = VerticalAlignment.Center });
+            var root = new DockPanel(); rootPanel = root;
+            Brush muted = (Brush)FindResource("Muted"), line = (Brush)FindResource("Line");
+            // ---- the top bar
+            var bar = new Border { BorderBrush = line, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(20, 0, 12, 0), Height = 52 };
+            var bdp = new DockPanel { LastChildFill = true };
+            var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             // v1.1: "Update Hallow Setup" appears here when a newer Setup is out
-            selfBtn = new Button { Content = "Update Hallow Setup", Style = (Style)FindResource("Accent"), Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+            selfBtn = new Button { Content = "Update Hallow Setup", Style = (Style)FindResource("Accent"), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
             selfBtn.Click += (s, e) => UpdateSelf();
-            title.Children.Add(selfBtn);
-            sp.Children.Add(title);
-            sp.Children.Add(new TextBlock { Text = "Install, update and start the Hallow apps. Each download is checked against GitHub's checksum before its own installer runs as you.",
-                Foreground = (Brush)FindResource("Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
-            // v1.8: header, the app list (scrolls when the screen is too short for it), the buttons and the footer
-            var root = new Grid { Margin = new Thickness(24, 16, 24, 18) };
-            foreach (var h in new[] { GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto }) root.RowDefinitions.Add(new RowDefinition { Height = h });
-            root.Children.Add(sp);
-            rows = new StackPanel();
+            right.Children.Add(selfBtn);
+            checkBtn = new Button { Content = "Check for updates", Style = (Style)FindResource("Ghost"), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Ask GitHub for the newest version of every app - nothing is downloaded" };
+            checkBtn.Click += (s, e) => Check();
+            right.Children.Add(checkBtn);
+            var more = new Button { Content = "More", Tag = "icon", Style = (Style)FindResource("Ghost"), Width = 34, Height = 32, Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = "More - light or dark" };
+            more.Click += (s, e) => ShowMenu(more, MainMenu());
+            right.Children.Add(more);
+            DockPanel.SetDock(right, Dock.Right); bdp.Children.Add(right);
+            var brand = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            try { brand.Children.Add(new Image { Source = AppIcon(), Width = 24, Height = 24, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center }); } catch { }
+            brand.Children.Add(new TextBlock { Text = "HALLOW", FontSize = 17, FontWeight = FontWeights.Bold, Foreground = B(Look.TextAccent(Program.AccentHex)), VerticalAlignment = VerticalAlignment.Center });
+            brand.Children.Add(new TextBlock { Text = " SETUP", FontSize = 17, VerticalAlignment = VerticalAlignment.Center });
+            bdp.Children.Add(brand);
+            bar.Child = bdp; DockPanel.SetDock(bar, Dock.Top); root.Children.Add(bar);
+            // ---- the slim status bar: what's happening (left), the version and the icon credit (right)
+            var sb = new Border { BorderBrush = line, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(20, 7, 20, 8) };
+            var sdp = new DockPanel();
+            var foot = new TextBlock { Text = "Hallow Setup " + Program.Version + "  ·  icons: Font Awesome Free (CC BY 4.0)", Foreground = muted, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
+            DockPanel.SetDock(foot, Dock.Right); sdp.Children.Add(foot);
+            status = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = muted };
+            sdp.Children.Add(status);
+            sb.Child = sdp; statusBar = sb; DockPanel.SetDock(sb, Dock.Bottom); root.Children.Add(sb);
+            // ---- the page title, with Install ticked (the one big action)
+            var head = new DockPanel { Margin = new Thickness(24, 18, 24, 14) };
+            tickedBtn = new Button { Content = "Install ticked", Style = (Style)FindResource("Accent"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0), ToolTip = "Install or update every ticked app, one after another" };
+            tickedBtn.Click += (s, e) => InstallTicked();
+            DockPanel.SetDock(tickedBtn, Dock.Right); head.Children.Add(tickedBtn);
+            var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            titles.Children.Add(new TextBlock { Text = "Hallow apps", FontSize = 22, FontWeight = FontWeights.SemiBold });
+            titles.Children.Add(new TextBlock { Text = "Install, update and start the Hallow apps. Each download is checked against GitHub's checksum before its own installer runs as you.",
+                Foreground = muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+            head.Children.Add(titles);
+            DockPanel.SetDock(head, Dock.Top); root.Children.Add(head);
+            // ---- the catalogue
+            rows = new StackPanel { Margin = new Thickness(24, 2, 14, 12) };
             scroll = new ScrollViewer { Content = rows, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false };
-            Grid.SetRow(scroll, 1); root.Children.Add(scroll);
-            var bottom = new DockPanel { Margin = new Thickness(0, 12, 0, 0) };
-            checkBtn = new Button { Content = "Check for updates", Style = (Style)FindResource("Btn") }; checkBtn.Click += (s, e) => Check();
-            DockPanel.SetDock(checkBtn, Dock.Right); bottom.Children.Add(checkBtn);
-            tickedBtn = new Button { Content = "Install ticked", Style = (Style)FindResource("Accent"), Margin = new Thickness(0, 0, 8, 0) }; tickedBtn.Click += (s, e) => InstallTicked();
-            DockPanel.SetDock(tickedBtn, Dock.Right); bottom.Children.Add(tickedBtn);
-            status = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
-            bottom.Children.Add(status); Grid.SetRow(bottom, 2); root.Children.Add(bottom);
-            var foot = new TextBlock { Text = "Hallow Setup " + Program.Version + "  -  icons: Font Awesome Free (CC BY 4.0)", Foreground = (Brush)FindResource("Muted"), FontSize = 11, Margin = new Thickness(0, 12, 0, 0) };
-            foot.Margin = new Thickness(0); foot.VerticalAlignment = VerticalAlignment.Center;
-            var footRow = new DockPanel { Margin = new Thickness(0, 10, 0, 0) }; var look = LookPicker(); DockPanel.SetDock(look, Dock.Right);   // v1.10
-            footRow.Children.Add(look); footRow.Children.Add(foot);
-            Grid.SetRow(footRow, 3); root.Children.Add(footRow);
+            root.Children.Add(scroll);
             return root;
         }
+        // v1.24: a More menu under its button
+        static void ShowMenu(FrameworkElement at, ContextMenu m)
+        {
+            m.PlacementTarget = at; m.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; m.IsOpen = true;
+        }
+        static MenuItem Item(string header, string icon, bool enabled, Action click)
+        {
+            var mi = new MenuItem { Header = header, IsEnabled = enabled };
+            if (icon != null) { var ic = Icons.Make(icon, 13, null); ic.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "Text"); mi.Icon = ic; }
+            if (click != null) mi.Click += (s, e) => click();
+            return mi;
+        }
+        Separator Sep() { return new Separator { Style = (Style)FindResource("MenuSep") }; }
 
         // v1.10: redraws the window when the mode or the accent changed (force = Setup's own Look was just picked)
         bool? lastBad;
@@ -220,31 +255,40 @@ namespace HallowSetup
             }
             catch { }
         }
-        // v1.10: Look - Follow Hallow / Light / Dark (saved in %APPDATA%\HallowSetup\settings.json)
-        FrameworkElement LookPicker()
+        // v1.10: Look - Follow Hallow / Light / Dark (saved in %APPDATA%\HallowSetup\settings.json); v1.24: in the top bar's More menu
+        ContextMenu MainMenu()
         {
-            var sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            sp.Children.Add(new TextBlock { Text = "Look", Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
-            var keys = new[] { "follow", "light", "dark" };
-            var cb = new ComboBox { Style = (Style)FindResource("Combo"), Width = 132, Height = 26, ToolTip = "Light or dark - Follow Hallow uses the mode picked in Hallow Toolkit" };
-            foreach (var n in new[] { "Follow Hallow", "Light", "Dark" }) cb.Items.Add(new ComboBoxItem { Content = n });
-            cb.SelectedIndex = Math.Max(0, Array.IndexOf(keys, Look.AppLook(Look.SettingsFile)));
-            cb.SelectionChanged += (s, e) =>
+            var m = new ContextMenu();
+            var keys = new[] { "follow", "light", "dark" }; var names = new[] { "Look: Follow Hallow", "Look: Light", "Look: Dark" };
+            var cur = Look.AppLook(Look.SettingsFile);
+            for (int i = 0; i < keys.Length; i++)
             {
-                var k = keys[Math.Max(0, cb.SelectedIndex)];
-                try { Look.SaveAppLook(Look.SettingsFile, k); } catch (Exception ex) { Say("Couldn't save the look: " + ex.Message, true); return; }
-                Dispatcher.BeginInvoke(new Action(() => Retheme(true)));
-            };
-            sp.Children.Add(cb);
-            return sp;
+                var k = keys[i];
+                var mi = Item(names[i], null, true, () =>
+                {
+                    try { Look.SaveAppLook(Look.SettingsFile, k); } catch (Exception ex) { Say("Couldn't save the look: " + ex.Message, true); return; }
+                    Dispatcher.BeginInvoke(new Action(() => Retheme(true)));
+                });
+                mi.IsChecked = k == cur;
+                if (k == "follow") mi.ToolTip = "Light or dark - Follow Hallow uses the mode picked in Hallow Toolkit";
+                m.Items.Add(mi);
+            }
+            return m;
         }
 
         void Refresh()
         {
-            rows.Children.Clear();
-            foreach (var a in Setup.Apps) rows.Children.Add(Row(a));
-            rows.Children.Add(ShieldRow());
-            rows.Children.Add(OthersRow());   // v1.18
+            rows.Children.Clear(); rowOf.Clear(); stepsPanel = null;
+            // v1.24: in sections (Setup.Sections; an app without one goes under "More"); Hallow Shield in its own section
+            var sections = Setup.Sections.Concat(Setup.Apps.Select(x => Setup.Section(x.Name))).Distinct().ToList();
+            foreach (var sec in sections)
+            {
+                var list = new StackPanel();
+                foreach (var a in Setup.Apps.Where(x => Setup.Section(x.Name) == sec)) { var r = Row(a); rowOf[a] = r; list.Children.Add(r); }
+                if (Setup.Section("Shield") == sec) list.Children.Add(ShieldRow());
+                if (list.Children.Count > 0) rows.Children.Add(SectionCard(sec, null, list));
+            }
+            rows.Children.Add(OthersSection());   // v1.18
             UpdateTickedButton();
             if (scrollToSteps && stepsPanel != null) { scrollToSteps = false; var el = stepsPanel; Dispatcher.BeginInvoke(new Action(() => ScrollIntoView(el)), System.Windows.Threading.DispatcherPriority.Loaded); }
             if (selfBtn != null) { selfBtn.Visibility = Setup.SelfNewer() ? Visibility.Visible : Visibility.Collapsed; selfBtn.Content = "Update Hallow Setup to " + Setup.Show(Setup.Self.Latest); selfBtn.IsEnabled = !busy; }
@@ -282,56 +326,115 @@ namespace HallowSetup
                 Dispatcher.BeginInvoke(new Action(() => { busy = false; if (err == null) Application.Current.Shutdown(); else { Refresh(); Say(err, !err.StartsWith("TEST")); } }));
             }) { IsBackground = true }.Start();
         }
-        UIElement Row(HallowApp a)
+        // ---- v1.24: the catalogue - sections with a small uppercase label over a calm card of rows
+        FrameworkElement SectionCard(string title, string note, UIElement body)
         {
-            var card = new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 8) };
-            var dp = new DockPanel();
+            var sp = new StackPanel { Margin = new Thickness(0, 0, 0, 18) };
+            var head = new TextBlock { FontSize = 11, Margin = new Thickness(4, 0, 0, 8), Foreground = (Brush)FindResource("Muted"), TextTrimming = TextTrimming.CharacterEllipsis };
+            head.Inlines.Add(new System.Windows.Documents.Run(title.ToUpperInvariant()) { FontWeight = FontWeights.SemiBold });
+            if (note != null) head.Inlines.Add(new System.Windows.Documents.Run("   " + note));
+            sp.Children.Add(head);
+            sp.Children.Add(new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(6), Child = body });
+            return sp;
+        }
+        // one row: [tick] [icon] [name + one muted line] [the one action] [More]; the row fills a little on hover
+        Border RowShell(UIElement tick, UIElement icon, UIElement text, UIElement action, UIElement more)
+        {
+            var g = new Grid();
+            foreach (var w in new[] { GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
+            var cells = new[] { tick, icon, text, action, more };
+            for (int i = 0; i < cells.Length; i++) { var c = cells[i] ?? new Border(); Grid.SetColumn(c, i); g.Children.Add(c); }
+            var row = new Border { Background = Brushes.Transparent, CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 8, 6, 8), Child = g, MinHeight = 52 };
+            row.MouseEnter += (s, e) => row.Background = (Brush)FindResource("PanelHi");
+            row.MouseLeave += (s, e) => row.Background = Brushes.Transparent;
+            return row;
+        }
+        FrameworkElement TickBox(HallowApp a)
+        {
+            if (a == null) return new Border { Width = 16, Margin = new Thickness(0, 0, 14, 0) };   // lines up with the tick boxes
             // v1.1: tick it to include it in "Install ticked"
-            var tick = new CheckBox { IsChecked = a.Ticked, IsEnabled = !busy, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0), ToolTip = "Include in Install ticked" };
+            var tick = new CheckBox { IsChecked = a.Ticked, IsEnabled = !busy, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0), ToolTip = "Include in Install ticked" };
             tick.Click += (s, e) => { a.Ticked = tick.IsChecked == true; UpdateTickedButton(); };
-            DockPanel.SetDock(tick, Dock.Left); dp.Children.Add(tick);
-            var icon = AppIconFor(a.Name, a.Icon); icon.Margin = new Thickness(0, 0, 12, 0); icon.VerticalAlignment = VerticalAlignment.Center;
-            DockPanel.SetDock(icon, Dock.Left); dp.Children.Add(icon);
-            var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            return tick;
+        }
+        FrameworkElement IconCell(string name, string fa) { var icon = AppIconFor(name, fa); icon.Margin = new Thickness(0, 0, 12, 0); icon.VerticalAlignment = VerticalAlignment.Center; return icon; }
+        // the name with a short muted state after it, and one line under it (the whole text in its tooltip)
+        FrameworkElement TextCell(string title, System.Collections.Generic.IEnumerable<System.Windows.Documents.Inline> state, string line, object tip)
+        {
+            var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+            var name = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis };
+            name.Inlines.Add(new System.Windows.Documents.Run(title) { FontWeight = FontWeights.SemiBold, FontSize = 13.5 });
+            foreach (var r in state) name.Inlines.Add(r);
+            sp.Children.Add(name);
+            sp.Children.Add(new TextBlock { Text = line, Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 2, 0, 0), ToolTip = tip ?? line });
+            return sp;
+        }
+        System.Windows.Documents.Run Meta(string text, Brush b = null) { return new System.Windows.Documents.Run(text) { Foreground = b ?? (Brush)FindResource("Muted"), FontSize = 11.5 }; }
+        const string Dot = "  ·  ";
+        Button ActBtn(string label, bool filled, bool enabled, Action click, string tip = null)
+        {
+            var b = new Button { Content = label, Style = (Style)FindResource(filled ? "Accent" : "Btn"), MinWidth = 96, IsEnabled = enabled, VerticalAlignment = VerticalAlignment.Center, ToolTip = tip };
+            b.Click += (s, e) => click(); return b;
+        }
+        FrameworkElement MoreButton(string title, Func<ContextMenu> menu)
+        {
+            if (menu == null) return new Border { Width = 32, Margin = new Thickness(6, 0, 0, 0) };   // keeps the column
+            var b = new Button { Content = "More", Tag = "icon", Style = (Style)FindResource("Ghost"), Width = 32, Height = 30, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = "More for " + title };
+            b.Click += (s, e) => ShowMenu(b, menu());
+            return b;
+        }
+
+        FrameworkElement Row(HallowApp a)
+        {
             var installed = a.Installed; var iv = a.InstalledVersion;
-            if (a.NoTray) right.Children.Add(new TextBlock { Text = "Opens from its shortcut", Foreground = (Brush)FindResource("Muted"), Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center });
-            else if (!a.IsToolkit)
+            var state = new System.Collections.Generic.List<System.Windows.Documents.Inline>();
+            if (!installed) { state.Add(Meta("   Not installed")); if (a.Latest != null) state.Add(Meta(Dot + "latest " + Setup.Show(a.Latest))); }
+            else
             {
-                var sw = new CheckBox { Content = new TextBlock { Text = "Start with Windows" }, IsChecked = installed && a.StartsWithWindows, IsEnabled = installed && !busy, Style = (Style)FindResource("Switch"), Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center,
-                    ToolTip = installed ? "Starts " + a.Title + " in the tray when you sign in (its own Start with Windows setting)" : "Install it first" };
+                state.Add(Meta("   " + Setup.Show(iv)));
+                if (a.UpdateAvailable) state.Add(Meta(Dot + Setup.Show(a.Latest) + " is out", B(Look.Green)));
+                else if (a.Latest != null) state.Add(Meta(Dot + "up to date"));
+                if (a.Running) state.Add(Meta(Dot + "running"));
+                if (!a.IsToolkit && !a.NoTray && a.StartsWithWindows) state.Add(Meta(Dot + "starts with Windows"));
+            }
+            // the one action: Install, Update (filled) or Open
+            Button act;
+            if (!installed) act = ActBtn("Install", false, !busy, () => Install(a));   // quiet: the filled accent is for Update and Install ticked
+            else if (a.UpdateAvailable) act = ActBtn("Update", true, !busy, () => Install(a));
+            else act = ActBtn("Open", false, true, () => OpenApp(a), a.IsToolkit ? "Opens Hallow Toolkit from its shortcut (Windows asks you - it runs as admin)" : "Start " + a.Title);
+            return RowShell(TickBox(a), IconCell(a.Name, a.Icon), TextCell(a.Title, state, a.Desc, null), act, MoreButton(a.Title, installed ? (Func<ContextMenu>)(() => AppMenu(a)) : null));
+        }
+        // the rest of an installed app's actions: Start with Windows, Open (when the action is Update), Reinstall, Uninstall
+        ContextMenu AppMenu(HallowApp a)
+        {
+            var m = new ContextMenu();
+            if (a.UpdateAvailable) m.Items.Add(Item("Open", "arrow-up-right-from-square", true, () => OpenApp(a)));
+            if (a.IsToolkit) m.Items.Add(Item("Starts from its own shortcut", null, false, null));
+            else if (a.NoTray) m.Items.Add(Item("Opens from its shortcut - no Start with Windows", null, false, null));
+            else
+            {
+                var sw = Item("Start with Windows", null, !busy, null); sw.IsCheckable = true; sw.IsChecked = a.StartsWithWindows;
+                sw.ToolTip = "Starts " + a.Title + " in the tray when you sign in (its own Start with Windows setting)";
                 sw.Click += (s, e) =>
                 {
-                    try { a.SetStartWithWindows(sw.IsChecked == true); Say(a.Title + (sw.IsChecked == true ? " starts with Windows (in the tray)." : " no longer starts with Windows."), false); }
+                    try { a.SetStartWithWindows(sw.IsChecked); Refresh(); Say(a.Title + (sw.IsChecked ? " starts with Windows (in the tray)." : " no longer starts with Windows."), false); }
                     catch (Exception ex) { Say("Couldn't change that: " + ex.Message, true); }
                 };
-                right.Children.Add(sw);
+                m.Items.Add(sw);
             }
-            else right.Children.Add(new TextBlock { Text = "Starts from its own shortcut", Foreground = (Brush)FindResource("Muted"), Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center });
-            string label; bool enabled = !busy;
-            if (!installed) label = "Install";
-            else if (a.UpdateAvailable) label = "Update";
-            else if (a.Latest != null) { label = "Up to date"; enabled = false; }
-            else label = "Reinstall";
-            var btn = new Button { Content = label, Style = (Style)FindResource(label == "Install" || label == "Update" ? "Accent" : "Btn"), MinWidth = 108, IsEnabled = enabled };
-            btn.Click += (s, e) => Install(a);
-            right.Children.Add(btn);
-            if (installed)   // v1.3
+            m.Items.Add(Sep());
+            if (!a.UpdateAvailable)
             {
-                var un = new Button { Content = "Uninstall", Tag = "icon", Style = (Style)FindResource("Btn"), Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(10, 7, 10, 7), IsEnabled = !busy, ToolTip = "Uninstall " + a.Title };
-                un.Click += (s, e) => Uninstall(a);
-                right.Children.Add(un);
+                if (a.Latest != null) m.Items.Add(Item("Up to date (" + Setup.Show(a.Latest) + ")", "check", false, null));
+                else m.Items.Add(Item("Reinstall", "arrows-rotate", !busy, () => Install(a)));
             }
-            DockPanel.SetDock(right, Dock.Right); dp.Children.Add(right);
-            var mid = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
-            var name = new TextBlock { FontSize = 14 }; name.Inlines.Add(new System.Windows.Documents.Run(a.Title) { FontWeight = FontWeights.SemiBold });
-            var ver = !installed ? "  Not installed" : "  " + Setup.Show(iv) + (a.Running ? " - running" : "");
-            name.Inlines.Add(new System.Windows.Documents.Run(ver) { Foreground = installed ? (Brush)FindResource("Muted") : B(Look.Amber), FontSize = 12 });
-            if (a.UpdateAvailable) name.Inlines.Add(new System.Windows.Documents.Run("  -  " + Setup.Show(a.Latest) + " is out") { Foreground = B(Look.Green), FontSize = 12 });
-            else if (a.Latest != null && !installed) name.Inlines.Add(new System.Windows.Documents.Run("  -  latest " + Setup.Show(a.Latest)) { Foreground = (Brush)FindResource("Muted"), FontSize = 12 });
-            mid.Children.Add(name);
-            mid.Children.Add(new TextBlock { Text = a.Desc, Foreground = (Brush)FindResource("Muted"), TextWrapping = TextWrapping.Wrap });
-            dp.Children.Add(mid);
-            card.Child = dp; return card;
+            m.Items.Add(Item("Uninstall...", "trash-can", !busy, () => Uninstall(a)));
+            return m;
+        }
+        void OpenApp(HallowApp a)
+        {
+            try { var m = Setup.Open(a); Say(m, m.StartsWith("Open Hallow Toolkit") || m.EndsWith("isn't installed.")); }
+            catch (Exception e) { Say("Couldn't open " + a.Title + ": " + e.Message, true); }
         }
         // v1.7: each app's own icon (64 px PNGs built in), or its Font Awesome glyph if one is missing
         static readonly System.Collections.Generic.Dictionary<string, ImageSource> appIcons = new System.Collections.Generic.Dictionary<string, ImageSource>();
@@ -348,7 +451,7 @@ namespace HallowSetup
                 catch { src = null; }
                 appIcons[name] = src;
             }
-            if (src == null) return Icons.Make(fa, 24, B(Look.TextAccent(Program.AccentHex)));
+            if (src == null) { var p = Icons.Make(fa, 24, B(Look.TextAccent(Program.AccentHex))); return new Border { Width = 32, Height = 32, Child = p }; }
             var img = new Image { Source = src, Width = 32, Height = 32, SnapsToDevicePixels = true };
             RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
             return img;
@@ -356,80 +459,60 @@ namespace HallowSetup
         void Say(string text, bool bad) { lastBad = bad; status.Text = text; status.Foreground = bad ? B(Look.Amber) : B(Look.Green); }
 
         // ---- v1.18: the family parts that aren't Windows apps (Places on the NAS, Authenticator on the phone): listed, with their page
-        UIElement OthersRow()
+        FrameworkElement OthersSection()
         {
-            var card = new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 8) };
-            var sp = new StackPanel();
-            sp.Children.Add(new TextBlock { Text = "Also in the Hallow family - not Windows apps, so nothing to install here", FontWeight = FontWeights.SemiBold, Margin = new Thickness(28, 0, 0, 6) });
+            var list = new StackPanel();
             foreach (var o in Setup.Others)
             {
-                var oo = o; var dp = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
-                var spacer = new Border { Width = 16, Margin = new Thickness(0, 0, 12, 0) }; DockPanel.SetDock(spacer, Dock.Left); dp.Children.Add(spacer);
-                var icon = AppIconFor(o.Name, o.Icon); icon.Margin = new Thickness(0, 0, 12, 0); icon.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(icon, Dock.Left); dp.Children.Add(icon);
-                var btn = new Button { Content = "Open its page", Style = (Style)FindResource("Btn"), MinWidth = 108, VerticalAlignment = VerticalAlignment.Center, ToolTip = o.Url };
-                btn.Click += (s, e) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(oo.Url) { UseShellExecute = true }); } catch (Exception ex) { Say("Couldn't open " + oo.Url + ": " + ex.Message, true); } };
-                DockPanel.SetDock(btn, Dock.Right); dp.Children.Add(btn);
-                var mid = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
-                var name = new TextBlock { FontSize = 14 }; name.Inlines.Add(new System.Windows.Documents.Run(o.Title) { FontWeight = FontWeights.SemiBold });
-                name.Inlines.Add(new System.Windows.Documents.Run(o.Kind == "server" ? "  On your NAS" : "  On your phone") { Foreground = (Brush)FindResource("Muted"), FontSize = 12 });
-                if (o.Latest != null) name.Inlines.Add(new System.Windows.Documents.Run("  -  latest " + Setup.Show(o.Latest)) { Foreground = (Brush)FindResource("Muted"), FontSize = 12 });
-                mid.Children.Add(name);
-                mid.Children.Add(new TextBlock { Text = o.Desc, Foreground = (Brush)FindResource("Muted"), TextWrapping = TextWrapping.Wrap });
-                dp.Children.Add(mid); sp.Children.Add(dp);
+                var oo = o;
+                var state = new System.Collections.Generic.List<System.Windows.Documents.Inline> { Meta(o.Kind == "server" ? "   On your NAS" : "   On your phone") };
+                if (o.Latest != null) state.Add(Meta(Dot + "latest " + Setup.Show(o.Latest)));
+                var act = ActBtn("Open its page", false, true, () => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(oo.Url) { UseShellExecute = true }); } catch (Exception ex) { Say("Couldn't open " + oo.Url + ": " + ex.Message, true); } }, o.Url);
+                list.Children.Add(RowShell(TickBox(null), IconCell(o.Name, o.Icon), TextCell(o.Title, state, o.Desc, null), act, MoreButton(o.Title, null)));
             }
-            card.Child = sp; return card;
+            return SectionCard("Elsewhere in the family", "not Windows apps, so nothing to install here", list);
         }
 
         // ---- v1.6: Hallow Shield, the browser extension: its unpacked folder, and the steps to load it in a browser
         bool shieldSteps;
-        UIElement ShieldRow()
+        FrameworkElement ShieldRow()
         {
-            var card = new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 8) };
             var outer = new StackPanel();
-            var dp = new DockPanel();
-            var spacer = new Border { Width = 16, Margin = new Thickness(0, 0, 12, 0) };   // lines up with the tick boxes above
-            DockPanel.SetDock(spacer, Dock.Left); dp.Children.Add(spacer);
-            var icon = AppIconFor("Shield", "shield-halved"); icon.Margin = new Thickness(0, 0, 12, 0); icon.VerticalAlignment = VerticalAlignment.Center;
-            DockPanel.SetDock(icon, Dock.Left); dp.Children.Add(icon);
             var installed = Shield.Installed("chrome"); var iv = Shield.InstalledVersion("chrome"); var upd = Shield.UpdateAvailable("chrome");
-            var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            if (installed)
+            var upToDate = installed && Shield.Latest != null && iv != null && !(Shield.Latest > iv);
+            var open = shieldSteps || Shield.JustInstalled;
+            Action toggle = () => { shieldSteps = !open; Shield.JustInstalled = false; scrollToSteps = !open; Refresh(); };
+            var state = new System.Collections.Generic.List<System.Windows.Documents.Inline>();
+            if (!installed) { state.Add(Meta("   Not installed")); if (Shield.Latest != null) state.Add(Meta(Dot + "latest " + Setup.Show(Shield.Latest))); }
+            else
             {
-                var how = new Button { Content = shieldSteps || Shield.JustInstalled ? "Hide steps" : "Load in browser", Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 8, 0), IsEnabled = !busy, ToolTip = "How to load the folder in Chrome, Edge or Brave" };
-                how.Click += (s, e) => { var open = shieldSteps || Shield.JustInstalled; shieldSteps = !open; Shield.JustInstalled = false; scrollToSteps = !open; Refresh(); };
-                right.Children.Add(how);
+                state.Add(Meta("   " + Setup.Show(iv)));
+                if (upd) state.Add(Meta(Dot + Setup.Show(Shield.Latest) + " is out", B(Look.Green)));
+                else if (upToDate) state.Add(Meta(Dot + "up to date"));
             }
-            string label; bool enabled = !busy;
-            if (!installed) label = "Install";
-            else if (upd) label = "Update";
-            else if (Shield.Latest != null && iv != null && !(Shield.Latest > iv)) { label = "Up to date"; enabled = false; }
-            else label = "Reinstall";
-            var btn = new Button { Content = label, Style = (Style)FindResource(label == "Install" || label == "Update" ? "Accent" : "Btn"), MinWidth = 108, IsEnabled = enabled };
-            btn.Click += (s, e) => InstallShield("chrome");
-            right.Children.Add(btn);
-            if (installed)
+            Button act;
+            if (!installed) act = ActBtn("Install", false, !busy, () => InstallShield("chrome"));
+            else if (upd) act = ActBtn("Update", true, !busy, () => InstallShield("chrome"));
+            else act = ActBtn(open ? "Hide steps" : "Load in browser", false, !busy, toggle, "How to load the folder in Chrome, Edge or Brave");
+            Func<ContextMenu> menu = null;
+            if (installed) menu = () =>
             {
-                var un = new Button { Content = "Uninstall", Tag = "icon", Style = (Style)FindResource("Btn"), Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(10, 7, 10, 7), IsEnabled = !busy, ToolTip = "Move Hallow Shield's folder to the Recycle Bin" };
-                un.Click += (s, e) => UninstallShield();
-                right.Children.Add(un);
-            }
-            DockPanel.SetDock(right, Dock.Right); dp.Children.Add(right);
-            var mid = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
-            var name = new TextBlock { FontSize = 14 }; name.Inlines.Add(new System.Windows.Documents.Run("Hallow Shield (browser extension)") { FontWeight = FontWeights.SemiBold });
-            name.Inlines.Add(new System.Windows.Documents.Run(!installed ? "  Not installed" : "  " + Setup.Show(iv)) { Foreground = installed ? (Brush)FindResource("Muted") : B(Look.Amber), FontSize = 12 });
-            if (upd) name.Inlines.Add(new System.Windows.Documents.Run("  -  " + Setup.Show(Shield.Latest) + " is out") { Foreground = B(Look.Green), FontSize = 12 });
-            else if (Shield.Latest != null && !installed) name.Inlines.Add(new System.Windows.Documents.Run("  -  latest " + Setup.Show(Shield.Latest)) { Foreground = (Brush)FindResource("Muted"), FontSize = 12 });
-            mid.Children.Add(name);
-            mid.Children.Add(new TextBlock { Text = "Ad, tracker and cookie-banner blocker for Chrome, Edge and Brave - unpacked into " + Shield.Dir("chrome"), Foreground = (Brush)FindResource("Muted"), TextWrapping = TextWrapping.Wrap });
-            dp.Children.Add(mid);
-            outer.Children.Add(dp);
-            stepsPanel = null;
-            if (installed && (shieldSteps || Shield.JustInstalled)) { outer.Children.Add(ShieldSteps()); stepsPanel = card; }
-            card.Child = outer; return card;
+                var m = new ContextMenu();
+                if (upd) m.Items.Add(Item(open ? "Hide steps" : "Load in browser", null, !busy, toggle));
+                if (upToDate) m.Items.Add(Item("Up to date (" + Setup.Show(Shield.Latest) + ")", "check", false, null));
+                else if (!upd) m.Items.Add(Item("Reinstall", "arrows-rotate", !busy, () => InstallShield("chrome")));
+                m.Items.Add(Sep());
+                var un = Item("Uninstall...", "trash-can", !busy, UninstallShield); un.ToolTip = "Move Hallow Shield's folder to the Recycle Bin"; m.Items.Add(un);
+                return m;
+            };
+            outer.Children.Add(RowShell(TickBox(null), IconCell("Shield", "shield-halved"), TextCell("Hallow Shield", state, "Browser extension: ad, tracker and cookie-banner blocker for Chrome, Edge and Brave",
+                "Ad, tracker and cookie-banner blocker for Chrome, Edge and Brave - unpacked into " + Shield.Dir("chrome")), act, MoreButton("Hallow Shield", menu)));
+            if (installed && open) { outer.Children.Add(ShieldSteps()); stepsPanel = outer; }
+            return outer;
         }
         UIElement ShieldSteps()
         {
-            var sp = new StackPanel { Margin = new Thickness(56, 10, 0, 2) };
+            var sp = new StackPanel { Margin = new Thickness(84, 2, 16, 10) };   // v1.24: lined up with the row's text
             sp.Children.Add(new TextBlock { Text = "Load it in your browser (once):", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
             sp.Children.Add(new TextBlock { Text = "1.  Open the browser's extensions page:", Foreground = (Brush)FindResource("Muted") });
             var wrap = new WrapPanel { Margin = new Thickness(18, 4, 0, 6) };
@@ -573,7 +656,7 @@ namespace HallowSetup
         }
         void ScrollTo(HallowApp a)
         {
-            var i = Setup.Apps.IndexOf(a); if (i < 0 || i >= rows.Children.Count) return; var el = rows.Children[i] as FrameworkElement;
+            FrameworkElement el; if (a == null || !rowOf.TryGetValue(a, out el)) return;   // v1.24: rows sit in sections
             Dispatcher.BeginInvoke(new Action(() => ScrollIntoView(el)), System.Windows.Threading.DispatcherPriority.Loaded);
         }
 
@@ -621,20 +704,41 @@ namespace HallowSetup
                 try { System.Diagnostics.Process.Start("explorer.exe", "\"" + Setup.ToolkitDir + "\""); } catch { }
         }
 
+        bool snapChecked;   // v1.24: the light pass reuses the dark pass's (stand-in) versions
         public void SnapAll(string dir)
         {
-            if (Setup.TestMode) { Setup.CheckLatest(); Setup.CheckSelf(); Shield.CheckLatest(); foreach (var a in Setup.Apps) a.Ticked = a.UpdateAvailable || !a.Installed && !a.IsToolkit; }   // only against the test stand-in, never GitHub
+            if (Setup.TestMode && !snapChecked) { snapChecked = true; Setup.CheckLatest(); Setup.CheckSelf(); Shield.CheckLatest(); foreach (var a in Setup.Apps) a.Ticked = a.UpdateAvailable || !a.Installed && !a.IsToolkit; }   // only against the test stand-in, never GitHub
             Refresh(); if (Setup.TestMode) Summary(); else Say("Snapshot - versions on this PC only.", false);
-            Snap.Save(this, System.IO.Path.Combine(dir, "main.png"), 760, 0);
+            scroll.ScrollToVerticalOffset(0); Snap.Save(this, System.IO.Path.Combine(dir, "main.png"), 760, 0);
             string layout = null;   // v1.18: what the tests check - the list scrolls and the buttons / footer are inside the 1366x768 window
             Snap.Save(this, System.IO.Path.Combine(dir, "main-728.png"), 760, 728 - 31, () =>
             {
-                var root = (Grid)scroll.Parent; Func<FrameworkElement, double> bottomOf = el => el.TransformToAncestor(root).Transform(new Point(0, el.ActualHeight)).Y;
+                scroll.ScrollToVerticalOffset(0); scroll.UpdateLayout();
+                var root = rootPanel; Func<FrameworkElement, double> bottomOf = el => el.TransformToAncestor(root).Transform(new Point(0, el.ActualHeight)).Y;
+                Func<FrameworkElement, double> rightOf = el => el.TransformToAncestor(root).Transform(new Point(el.ActualWidth, 0)).X;
+                // v1.24: rows = every app row, Shield's and the family parts'; sections = the labelled cards
                 layout = "height=" + root.ActualHeight.ToString("0") + " scrollable=" + scroll.ScrollableHeight.ToString("0") + " viewport=" + scroll.ViewportHeight.ToString("0") +
-                    " buttons=" + bottomOf(checkBtn).ToString("0") + " footer=" + bottomOf((FrameworkElement)root.Children[root.Children.Count - 1]).ToString("0") + " rows=" + rows.Children.Count;
+                    " buttons=" + Math.Max(bottomOf(checkBtn), bottomOf(tickedBtn)).ToString("0") + " footer=" + bottomOf(statusBar).ToString("0") +
+                    " rows=" + (rowOf.Count + 1 + Setup.Others.Count) + " sections=" + rows.Children.Count + " width=" + root.ActualWidth.ToString("0") + " right=" + rightOf(tickedBtn).ToString("0");
             });
             if (layout != null) System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "layout-728.txt"), layout);   // v1.18: on a 1366x768 screen (728 px working area less the title bar): the list scrolls, the buttons stay
             Snap.Save(this, System.IO.Path.Combine(dir, "main-728-end.png"), 760, 728 - 31, () => { scroll.UpdateLayout(); scroll.ScrollToEnd(); });
+            // v1.24: the narrowest window (MinWidth) - nothing clips or overlaps
+            Snap.Save(this, System.IO.Path.Combine(dir, "main-narrow.png"), MinWidth, 728 - 31, () => { scroll.ScrollToVerticalOffset(0); });
+            Snap.Save(this, System.IO.Path.Combine(dir, "main-narrow-end.png"), MinWidth, 728 - 31, () => { scroll.UpdateLayout(); scroll.ScrollToEnd(); });
+            // v1.24: the More menus (drawn in a plain window - nothing is clicked)
+            var inst = Setup.Apps.FirstOrDefault(x => x.Installed && !x.IsToolkit && !x.NoTray);
+            var menus = new System.Collections.Generic.List<Tuple<string, ContextMenu>> { Tuple.Create("menu-main", MainMenu()) };
+            if (inst != null) menus.Add(Tuple.Create("menu-" + inst.Name, AppMenu(inst)));
+            foreach (var mm in menus)
+                try
+                {
+                    var items = new StackPanel(); var list = mm.Item2.Items.Cast<object>().ToList(); mm.Item2.Items.Clear(); foreach (var it in list) items.Children.Add((UIElement)it);   // a menu can't sit in a window: its items, in a look-alike frame
+                    var frame = new Border { Background = (Brush)FindResource("Panel"), BorderBrush = (Brush)FindResource("Line"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(4), Child = items, HorizontalAlignment = HorizontalAlignment.Left };
+                    var mw = new Window { Background = Background, Foreground = Foreground, FontFamily = FontFamily, FontSize = FontSize, Content = new Border { Padding = new Thickness(12), Child = frame } };
+                    Snap.Save(mw, System.IO.Path.Combine(dir, mm.Item1 + ".png"), 340, 0);
+                }
+                catch { }
             // v1.6: the Shield row with its "load it in your browser" steps
             if (Shield.Installed("chrome")) { Shield.JustInstalled = true; Refresh(); Say("Hallow Shield " + Setup.Show(Shield.InstalledVersion("chrome")) + " for Chrome / Edge / Brave is in " + Shield.Dir("chrome") + ".", false); Snap.Save(this, System.IO.Path.Combine(dir, "shield.png"), 760, 0);
                 // v1.8: as on a 1920x1080 screen (1032 px working area) and a 1366x768 one (728 px), less the title bar: the list scrolls, the steps in view
