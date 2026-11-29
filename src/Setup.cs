@@ -88,13 +88,13 @@ namespace HallowSetup
             new HallowApp { Name = "Clips",   Icon = "film",          Desc = "Instant replay: save the last moments of your game" },
             new HallowApp { Name = "Keys",    Icon = "key",           Desc = "Your passwords, on your PC: an encrypted vault with browser autofill" },
             new HallowApp { Name = "Assist",  Icon = "hand-holding-heart", Desc = "Remote help for friends and family through your own relay, with their OK" },
-            new HallowApp { Name = "Guard",   Icon = "shield-halved", Desc = "A friendly safety center on top of Microsoft Defender (uses Defender's engine - not an antivirus of its own)" },
+            new HallowApp { Name = "Guard",   Icon = "shield-halved", Desc = "A friendly safety center on top of Windows' built-in protection (not an antivirus of its own)" },
             new HallowApp { Name = "Tasks",   Icon = "gauge-high",    Desc = "A better Task Manager: apps grouped like Task Manager, what's slowing your game and live graphs (no admin)" },
             new HallowApp { Name = "Browser", Icon = "globe",         Desc = "A fast browser for gamers: Hallow Shield built in, Keys autofill, game mode (never makes itself your default browser)" },
-            new HallowApp { Name = "VPN",     Icon = "globe",         Desc = "Your NordVPN subscription on Windows' own VPN client: game-aware, split tunnel, optional kill switch (no drivers)" },
-            new HallowApp { Name = "Torrents", Icon = "magnet",       Desc = "A game-aware torrent client that only runs over your VPN: every connection locked to it, Defender-checked downloads" },
+            new HallowApp { Name = "VPN",     Icon = "globe",         Desc = "Your VPN account on Windows' own VPN client: game-aware, split tunnel, optional kill switch (no drivers)" },
+            new HallowApp { Name = "Torrents", Icon = "magnet",       Desc = "A game-aware torrent client that only runs over your VPN: every connection locked to it, every download scanned" },
             new HallowApp { Name = "Financials", Icon = "wallet",     Desc = "Private personal finance in an encrypted vault: import bank statements, budgets, subscriptions, bill reminders (never moves money)" },
-            new HallowApp { Name = "Home",    Icon = "house",         Desc = "Your pets' feeder and fountain, cameras and lock through your own Home Assistant: smarter alerts, Feed now with a confirm" },
+            new HallowApp { Name = "Home",    Icon = "house",         Desc = "Your pets' feeder and fountain, cameras and lock through your own smart-home hub: smarter alerts, Feed now with a confirm" },
             new HallowApp { Name = "Email",   Icon = "envelope",      Desc = "A private email client: one inbox for all your accounts, trackers and phishing blocked, a private spam filter" },
             new HallowApp { Name = "Gear",    Icon = "battery-three-quarters", Desc = "Battery, charging and wired / wireless for your Logitech gear and Bluetooth devices - read-only" },
             new HallowApp { Name = "Capture", Icon = "camera",        Desc = "Screenshots with an editor, OCR and a private, encrypted clipboard history (never synced)" },   // v1.19
@@ -106,7 +106,7 @@ namespace HallowSetup
             new HallowApp { Name = "Notes",   Icon = "file-lines",    Desc = "A fast text and code editor: tabs, highlighting for many languages, find in files, compare, and unsaved tabs kept between sessions" },   // v1.22
             new HallowApp { Name = "Uninstall", Icon = "broom",       Desc = "Removes apps completely, leftovers included - finds drivers, services and folders Windows forgot" },   // v1.22
             new HallowApp { Name = "Doctor",  Icon = "stethoscope",   Desc = "A crash and PC-health checkup in plain words - blue screens explained, dumps analysed, patterns found" },   // v1.23
-            new HallowApp { Name = "Updates", Icon = "arrows-rotate", Desc = "Every app update in one place with Windows' own winget - Store apps too, never during a game, nothing installed until you pick it" },   // v1.23
+            new HallowApp { Name = "Updates", Icon = "arrows-rotate", Desc = "Every app update in one place with Windows' own app installer - Store apps too, never during a game, nothing installed until you pick it" },   // v1.23
             new HallowApp { Name = "Switch",  Icon = "window-restore", Desc = "A better Alt+Tab: live thumbnails of every window, type to search, most recently used first - Alt+` (the key under Esc). Replace Alt+Tab is off by default (in its Settings)" },   // v1.23
             new HallowApp { Name = "Clock",   Icon = "clock",         Desc = "Timers, alarms, a stopwatch and quick reminders that work around your games - never a pop-up over a game" },   // v1.23
             new HallowApp { Name = "Fonts",   Icon = "font",          Desc = "A better font manager: live previews, compare, install fonts just for you (no admin) and clean out duplicates" },   // v1.23
@@ -115,7 +115,7 @@ namespace HallowSetup
 
         // v1.18: the family parts that aren't Windows apps - listed (window, --list) so the catalogue is complete, never installed here
         public static readonly List<FamilyPart> Others = new List<FamilyPart> {
-            new FamilyPart { Name = "Places", Icon = "location-dot", Kind = "server", Desc = "Private family location sharing on your own server (OwnTracks on the phones). It runs in Docker on your NAS - see its NAS-DEPLOY.md." },
+            new FamilyPart { Name = "Places", Icon = "location-dot", Kind = "server", Desc = "Private family location sharing on your own server, with a location app on the phones. It runs on your NAS - see its NAS-DEPLOY.md." },
             new FamilyPart { Name = "Authenticator", Icon = "lock", Kind = "phone", Desc = "Your 2FA codes on your phone: an installable web app that Hallow Remote 1.19+ delivers to your phone (Home > Authenticator)." },
         };
         // v1.24: the window shows the catalogue in sections (only the window - Apps keeps its order for installs and --list).

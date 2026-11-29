@@ -153,8 +153,8 @@ namespace HallowSetup
             if (a.Name == "Financials") return "Your encrypted finance vault and its backups are never touched (" + DataDir(a) + ").";
             if (a.Name == "Guard") return "Startup entries you disabled with Hallow Guard stay in its backup (HKCU\\Software\\HallowGuard) - reinstall Hallow Guard to put them back.";
             if (a.Name == "Tasks") return "Startup entries you disabled with Hallow Tasks stay in its backup (HKCU\\Software\\HallowTasks) - reinstall Hallow Tasks to put them back.";
-            if (a.Name == "VPN") return "Windows' \"Hallow VPN\" connection is disconnected and removed. If its kill switch is installed, Windows asks for permission to remove it too. NordVPN's root certificate stays.";
-            if (a.Name == "Home") return "Home Assistant on your NAS isn't touched (revoke Hallow Home's token there if you like). Snapshots in Pictures\\Hallow Home stay.";
+            if (a.Name == "VPN") return "Windows' \"Hallow VPN\" connection is disconnected and removed. If its kill switch is installed, Windows asks for permission to remove it too. Your VPN provider's root certificate stays.";
+            if (a.Name == "Home") return "Your smart-home hub isn't touched (revoke Hallow Home's token in Home Assistant if you like). Snapshots in Pictures\\Hallow Home stay.";
             if (a.Name == "Email") return "Your mail stays on your providers' servers. Ticking \"Also remove my settings and data\" removes only the encrypted cache and saved sign-ins on this PC (to the Recycle Bin).";
             if (a.Name == "Torrents") return "Your downloaded files are never touched. Its .torrent / magnet link handler is removed where it points at Hallow Torrents.";
             if (a.Name == "Capture") return "Your clipboard history is deleted (for good - it's encrypted for you and nobody should find it later). Your Hallow Captures folder stays" + (kept != null && kept.Count > 0 ? " (" + kept[0] + ")." : ".");

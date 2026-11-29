@@ -46,14 +46,14 @@ using System.Windows.Media.Imaging;
 [assembly: AssemblyTitle("Hallow Setup")]
 [assembly: AssemblyProduct("Hallow Setup")]
 [assembly: AssemblyDescription("Install and update the Hallow apps")]
-[assembly: AssemblyVersion("1.24.0.0")]
-[assembly: AssemblyFileVersion("1.24.0.0")]
+[assembly: AssemblyVersion("1.24.1.0")]
+[assembly: AssemblyFileVersion("1.24.1.0")]
 
 namespace HallowSetup
 {
     public static class Program
     {
-        public const string Version = "1.24";
+        public const string Version = "1.24.1";
         public static string AccentHex = "#F07820";
         static string ThemeXaml;
         // v1.10: Theme.xaml in light or dark with the Hallow accent picked in Hallow Toolkit (if any)
@@ -289,6 +289,7 @@ namespace HallowSetup
                 if (list.Children.Count > 0) rows.Children.Add(SectionCard(sec, null, list));
             }
             rows.Children.Add(OthersSection());   // v1.18
+            rows.Children.Add(AboutSection());    // v1.24.1
             UpdateTickedButton();
             if (scrollToSteps && stepsPanel != null) { scrollToSteps = false; var el = stepsPanel; Dispatcher.BeginInvoke(new Action(() => ScrollIntoView(el)), System.Windows.Threading.DispatcherPriority.Loaded); }
             if (selfBtn != null) { selfBtn.Visibility = Setup.SelfNewer() ? Visibility.Visible : Visibility.Collapsed; selfBtn.Content = "Update Hallow Setup to " + Setup.Show(Setup.Self.Latest); selfBtn.IsEnabled = !busy; }
@@ -471,6 +472,19 @@ namespace HallowSetup
                 list.Children.Add(RowShell(TickBox(null), IconCell(o.Name, o.Icon), TextCell(o.Title, state, o.Desc, null), act, MoreButton(o.Title, null)));
             }
             return SectionCard("Elsewhere in the family", "not Windows apps, so nothing to install here", list);
+        }
+        // v1.24.1: About - the one place that names what Hallow Setup is built on (each app lists its own parts in its Settings > About)
+        FrameworkElement AboutSection()
+        {
+            var sp = new StackPanel { Margin = new Thickness(12, 8, 12, 8) };
+            foreach (var part in new[] {
+                "GitHub releases - where every Hallow app, Hallow Shield and Hallow Setup itself are downloaded from, each checked against its checksum",
+                "Each app's own installer (Install.ps1) - runs as you; only Hallow Toolkit asks for admin",
+                "Hallow Places - OwnTracks on the phones, Docker on your NAS (its NAS-DEPLOY.md has the steps)",
+                "Font Awesome Free - icons (CC BY 4.0)",
+                "Each Hallow app lists the services and parts that power it under its own Settings > About" })
+                sp.Children.Add(new TextBlock { Text = "\u2022  " + part, Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 3) });
+            return SectionCard("About Hallow Setup " + Program.Version, "what powers it", sp);
         }
 
         // ---- v1.6: Hallow Shield, the browser extension: its unpacked folder, and the steps to load it in a browser

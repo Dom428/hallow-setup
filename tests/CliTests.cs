@@ -403,7 +403,7 @@ namespace HallowSetup.Tests
             Ok(doc.Icon == "stethoscope" && upd.Icon == "arrows-rotate" && sw.Icon == "window-restore" && clk.Icon == "clock" && fon.Icon == "font" && five.All(a => Icons.Get(a.Icon) != null), "1.23: icons stethoscope / arrows-rotate / window-restore / clock / font, path data in Icons.g.cs");
             var un = Setup.Find("Uninstall"); int iU = Setup.Apps.IndexOf(un);
             Ok(Enumerable.Range(0, 5).All(k => Setup.Apps.IndexOf(five[k]) == iU + 1 + k) && Setup.Apps.IndexOf(fon) < Setup.Apps.IndexOf(Setup.Find("Toolkit")) && five.All(a => !a.IsToolkit), "1.23: after Uninstall, before Toolkit");
-            Ok(doc.Desc.Contains("crash") && upd.Desc.Contains("winget") && sw.Desc.Contains("Alt+Tab") && sw.Desc.Contains("off by default") && clk.Desc.Contains("alarms") && fon.Desc.Contains("no admin"), "1.23: descriptions (Switch says Replace Alt+Tab is off by default)");
+            Ok(doc.Desc.Contains("crash") && upd.Desc.Contains("app installer") && sw.Desc.Contains("Alt+Tab") && sw.Desc.Contains("off by default") && clk.Desc.Contains("alarms") && fon.Desc.Contains("no admin"), "1.23: descriptions (Switch says Replace Alt+Tab is off by default)");
             Ok(five.All(a => a.Exe.EndsWith(@"Programs\Hallow " + a.Name + @"\Hallow" + a.Name + ".exe")), "1.23: installed to %LOCALAPPDATA%\\Programs\\Hallow <App>\\Hallow<App>.exe (the release zip's top folder)");
             foreach (var a in five)
             {
@@ -593,7 +593,7 @@ namespace HallowSetup.Tests
             Ok(s2.Item1 == 0 && num("height") > 0 && num("scrollable") > 0 && num("viewport") > 150, "1366x768: the app list scrolls (" + lay + ")");
             Ok(num("buttons") > 0 && num("buttons") <= num("height") && num("footer") <= num("height") + 1, "1366x768: Install ticked / Check for updates and the footer are inside the window");
             Ok(num("rows") == Setup.Apps.Count + 1 + Setup.Others.Count, "1366x768: every app, Shield and the family parts are in the list (" + num("rows") + ")");
-            Ok(num("sections") == Setup.Sections.Length + 1, "1.24: the catalogue is in " + Setup.Sections.Length + " sections plus 'Elsewhere in the family' (" + num("sections") + ")");
+            Ok(num("sections") == Setup.Sections.Length + 2, "1.24: the catalogue is in " + Setup.Sections.Length + " sections plus 'Elsewhere in the family' and About (" + num("sections") + ")");
             Ok(num("right") > 0 && num("right") <= num("width"), "1.24: Install ticked is inside the window");
             foreach (var n in new[] { "main-narrow.png", "menu-main.png", @"light\main-narrow.png" }) Ok(File.Exists(Path.Combine(snap, n)), "1.24: snapshot " + n);
             CatalogueTests(tmp);

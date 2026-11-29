@@ -25,6 +25,10 @@ HALLOW SHIELD (BROWSER EXTENSION)
 - Shield 1.6 and newer: Setup also registers the Hallow family bridge for your user (no admin), so Hallow Hub and
   Remote can show what Shield blocked - only once you turn on "Share counts with Hallow apps on this PC" in Shield.
 
+WHAT'S NEW IN 1.24.1
+- Cleaner wording: Hallow's own names on everyday screens; the parts that power it are
+  listed under About Hallow Setup (at the end of the app list)
+
 WHAT'S NEW IN 1.24
 - A cleaner, calmer look matching Hallow Hub: a slim top bar, the apps in sections (Gaming, Everyday, Privacy &
   security, Home & life, PC care) with calm rows - icon, name, one line and one action: Install, Update or Open.
