@@ -6,7 +6,7 @@ HOW TO USE
 3. Double-click HallowSetup.exe (no admin needed, nothing to install)
 
 WHAT IT DOES
-- Shows every Hallow app (Mixer, Hub, Vault, Overlay, Remote, Clips, Keys, Assist, Guard, Tasks, Browser, VPN, Torrents, Financials, Home, Email, Gear, Capture, Display, Find, Files, Net, Paint, Notes, Uninstall, Doctor, Updates, Switch, Clock, Fonts, Toolkit) and the Hallow
+- Shows every Hallow app (Mixer, Hub, Vault, Overlay, Remote, Clips, Keys, Assist, Guard, Tasks, Browser, VPN, Torrents, Financials, Home, Email, Gear, Capture, Display, Find, Files, Net, Paint, Notes, Uninstall, Doctor, Updates, Switch, Clock, Fonts, Photos, Toolkit) and the Hallow
   Shield browser extension, with the version on your PC and the newest one.
 - Install / Update downloads that app's release from GitHub only when you click, checks it against
   GitHub's SHA-256 checksum, and runs the app's own installer as you (never as admin).
@@ -14,7 +14,7 @@ WHAT IT DOES
 - Open: starts an installed app (Hallow Toolkit opens from its own shortcut - it runs as admin).
 - Start with Windows: the same switch as in each app's own Settings (in the row's ... More menu).
 - Uninstall (in the row's ... More menu): closes the app, removes it, and keeps your settings unless you tick them.
-  Everything goes to the Recycle Bin. Backups, clips and your password and finance vaults are never touched.
+  Everything goes to the Recycle Bin. Backups, clips, your photo library and your password and finance vaults are never touched.
 
 HALLOW SHIELD (BROWSER EXTENSION)
 - Install / Update puts Shield's newest release (checked against GitHub's SHA-256) into
@@ -24,6 +24,15 @@ HALLOW SHIELD (BROWSER EXTENSION)
 - Uninstall moves the folder to the Recycle Bin; remove Shield's card in the browser yourself.
 - Shield 1.6 and newer: Setup also registers the Hallow family bridge for your user (no admin), so Hallow Hub and
   Remote can show what Shield blocked - only once you turn on "Share counts with Hallow apps on this PC" in Shield.
+
+WHAT'S NEW IN 1.25
+- Hallow Photos in the list (Home & life): private photo and video backup from your Android phone
+  to this PC and on to your NAS. Start with Windows starts it in the tray.
+- Uninstalling it never touches your photo library or the copy on your NAS. Its receive.json
+  always goes to the Recycle Bin, so Hallow Remote stops taking photos from your phones; its
+  settings, index and thumbnails go only when you tick "Also remove my settings and data".
+- Hallow Photos can't be asked to quit by another app yet, so Setup closes a running copy only
+  after you say yes - safe: anything it was still sorting stays in the library's staging folder.
 
 WHAT'S NEW IN 1.24.1
 - Cleaner wording: Hallow's own names on everyday screens; the parts that power it are

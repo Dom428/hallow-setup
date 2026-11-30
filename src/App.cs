@@ -1,5 +1,5 @@
 ﻿// Hallow Setup - one window to install, update and start-with-Windows the Hallow family:
-// Mixer, Hub, Vault, Overlay, Remote, Clips, Keys, Assist, Guard, Tasks, Browser, VPN, Torrents, Financials, Home, Email, Gear, Capture, Display, Find, Files, Net, Paint, Notes, Uninstall, Doctor, Updates, Switch, Clock, Fonts and Toolkit. Nothing is downloaded until you click Install or Update.
+// Mixer, Hub, Vault, Overlay, Remote, Clips, Keys, Assist, Guard, Tasks, Browser, VPN, Torrents, Financials, Home, Email, Gear, Capture, Display, Find, Files, Net, Paint, Notes, Uninstall, Doctor, Updates, Switch, Clock, Fonts, Photos and Toolkit. Nothing is downloaded until you click Install or Update.
 // v1.3: Uninstall per app (Uninstall.cs, UninstallDialog.cs).
 // v1.4: Hallow Assist in the list.
 // v1.5: Hallow Guard in the list.
@@ -31,6 +31,8 @@
 //       Updates' history, Clock's alarms and Fonts' collections go only when "Also remove my settings and data" is ticked (the dialog says so).
 // v1.24: a cleaner, calmer look matching Hallow Hub - a top bar, the catalogue in sections with calm rows (icon, name, one line, one action:
 //       Install / Update / Open; Start with Windows, Reinstall and Uninstall under each row's More), Look in the top bar's More menu, a slim status bar.
+// v1.25: Hallow Photos (a tray app: Start with Windows --tray) in the list, under Home & life. Its photo library and NAS copy are never
+//       touched; its receive.json always goes so Hallow Remote stops taking photos; settings, index and thumbnails only when ticked.
 using System;
 using System.Linq;
 using System.Reflection;
@@ -46,14 +48,14 @@ using System.Windows.Media.Imaging;
 [assembly: AssemblyTitle("Hallow Setup")]
 [assembly: AssemblyProduct("Hallow Setup")]
 [assembly: AssemblyDescription("Install and update the Hallow apps")]
-[assembly: AssemblyVersion("1.24.1.0")]
-[assembly: AssemblyFileVersion("1.24.1.0")]
+[assembly: AssemblyVersion("1.25.0.0")]
+[assembly: AssemblyFileVersion("1.25.0.0")]
 
 namespace HallowSetup
 {
     public static class Program
     {
-        public const string Version = "1.24.1";
+        public const string Version = "1.25";
         public static string AccentHex = "#F07820";
         static string ThemeXaml;
         // v1.10: Theme.xaml in light or dark with the Hallow accent picked in Hallow Toolkit (if any)
@@ -695,7 +697,7 @@ namespace HallowSetup
                     busy = false; checkBtn.IsEnabled = true; a.Ticked = false; Refresh();
                     if (r.StillRunning)
                     {
-                        if (MessageBox.Show(this, a.Title + " didn't close when asked.\n\nClose it anyway and uninstall? Anything it hasn't saved yet is lost." + (a.Name == "Files" ? "\n\nHallow Files waits for a copy or move to finish before it closes - closing it now can stop one halfway (Windows keeps what was already copied)." : a.Name == "Paint" ? "\n\nHallow Paint puts unsaved pictures in its recovery folder when it quits - closing it now loses the ones it hasn't written yet." : a.Name == "Notes" ? "\n\nHallow Notes backs up unsaved tabs every few seconds - closing it now can lose what you typed since the last backup." : a.Name == "Clock" ? "\n\nHallow Clock saves your alarms, timers and reminders when it quits - closing it now can lose a change from the last moments." : ""),"Hallow Setup", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes) RunUninstall(a, withData, true);
+                        if (MessageBox.Show(this, a.Title + " didn't close when asked.\n\nClose it anyway and uninstall? Anything it hasn't saved yet is lost." + (a.Name == "Files" ? "\n\nHallow Files waits for a copy or move to finish before it closes - closing it now can stop one halfway (Windows keeps what was already copied)." : a.Name == "Paint" ? "\n\nHallow Paint puts unsaved pictures in its recovery folder when it quits - closing it now loses the ones it hasn't written yet." : a.Name == "Notes" ? "\n\nHallow Notes backs up unsaved tabs every few seconds - closing it now can lose what you typed since the last backup." : a.Name == "Clock" ? "\n\nHallow Clock saves your alarms, timers and reminders when it quits - closing it now can lose a change from the last moments." : a.Name == "Photos" ? "\n\nHallow Photos can't be asked to quit by another app yet. Closing it is safe for your photos: anything it was still sorting stays in the library's staging folder, and nothing in your library or on your NAS is removed." : ""),"Hallow Setup", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes) RunUninstall(a, withData, true);
                         else Say(a.Title + " is still installed - " + (a.NoTray ? "close its window" : "close it from its tray icon") + ", then click Uninstall again.", true);   // v1.22: windowed apps have no tray icon
                         return;
                     }

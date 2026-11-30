@@ -110,6 +110,7 @@ namespace HallowSetup
             new HallowApp { Name = "Switch",  Icon = "window-restore", Desc = "A better Alt+Tab: live thumbnails of every window, type to search, most recently used first - Alt+` (the key under Esc). Replace Alt+Tab is off by default (in its Settings)" },   // v1.23
             new HallowApp { Name = "Clock",   Icon = "clock",         Desc = "Timers, alarms, a stopwatch and quick reminders that work around your games - never a pop-up over a game" },   // v1.23
             new HallowApp { Name = "Fonts",   Icon = "font",          Desc = "A better font manager: live previews, compare, install fonts just for you (no admin) and clean out duplicates" },   // v1.23
+            new HallowApp { Name = "Photos",  Icon = "images",        Desc = "Private photo and video backup from your Android phone to this PC (and on to your NAS) - organised by month, duplicates kept once, no cloud. Phones send through Hallow Remote" },   // v1.25
             new HallowApp { Name = "Toolkit", Icon = "bolt",          Desc = "One-click PC tune-up, monitoring, gaming and clean-up tools (installs as admin)" },
         };
 
@@ -126,7 +127,7 @@ namespace HallowSetup
             { "Browser", "Everyday" }, { "Files", "Everyday" }, { "Find", "Everyday" }, { "Notes", "Everyday" }, { "Paint", "Everyday" }, { "Capture", "Everyday" },
             { "Switch", "Everyday" }, { "Clock", "Everyday" }, { "Fonts", "Everyday" }, { "Email", "Everyday" }, { "Torrents", "Everyday" },
             { "Keys", "Privacy & security" }, { "Guard", "Privacy & security" }, { "VPN", "Privacy & security" }, { "Shield", "Privacy & security" },
-            { "Home", "Home & life" }, { "Financials", "Home & life" }, { "Assist", "Home & life" },
+            { "Home", "Home & life" }, { "Financials", "Home & life" }, { "Assist", "Home & life" }, { "Photos", "Home & life" },   // v1.25: Photos
             { "Tasks", "PC care" }, { "Net", "PC care" }, { "Display", "PC care" }, { "Doctor", "PC care" }, { "Updates", "PC care" }, { "Uninstall", "PC care" }, { "Toolkit", "PC care" },
         };
         public static string Section(string name) { string s; return name != null && SectionOf.TryGetValue(name, out s) ? s : "More"; }

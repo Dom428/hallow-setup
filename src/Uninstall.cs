@@ -14,6 +14,9 @@
 // analyses dumps), Updates ("error busy updating") and Fonts ("error busy" while it installs / removes fonts) make Setup stop and say to
 // wait. Doctor's copied dumps / analysis / symbols, Updates' history and Fonts' working folder (%LOCALAPPDATA%) follow the data tick;
 // Clock's alarms and Fonts' collections are in their %APPDATA% folders. Fonts installed with Hallow Fonts are never touched.
+// v1.25: Hallow Photos - its photo library (Pictures\Hallow Photos or the folder you picked, with the staging folder inside) and the NAS copy
+// are never touched. Its receive.json always goes (to the Recycle Bin), so Hallow Remote stops taking photos from phones; its settings,
+// index and thumbnails follow the data tick. Photos has no "quit" on its pipe (yet), so a running copy is closed only after you say yes.
 // Hallow Toolkit installs as admin: Setup only starts its own uninstaller (Windows asks you) or tells you what to do.
 // Developer test overrides (on top of Setup.cs's): HALLOW_SETUP_APPDATA, HALLOW_SETUP_PROGRAMS (Start menu Programs),
 // HALLOW_SETUP_DESKTOP, HALLOW_SETUP_PROGRAMDATA, HALLOW_SETUP_REGROOT (HKCU key the Uninstall / NativeMessagingHosts
@@ -109,6 +112,12 @@ namespace HallowSetup
                     if (File.Exists(f)) dir = Setting(f, "SaveRoot");
                     res.Add(!string.IsNullOrEmpty(dir) ? dir : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Hallow Captures"));
                 }
+                else if (a.Name == "Photos")   // v1.25: the photo library (its LibraryDir, else Pictures\Hallow Photos)
+                {
+                    var f = Path.Combine(DataDir(a), "settings.json"); string dir = null;
+                    if (File.Exists(f)) dir = Setting(f, "LibraryDir");
+                    res.Add(!string.IsNullOrWhiteSpace(dir) ? dir : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Hallow Photos"));
+                }
                 else if (a.Name == "Keys" || a.Name == "Financials") res.Add(DataDir(a));   // the password vault / the finance vault: Setup never removes them
             }
             catch { return null; }
@@ -140,7 +149,7 @@ namespace HallowSetup
             var kept = KeptFolders(a);
             if (kept == null) return "Couldn't read " + a.Title + "'s settings, so its data stays.";
             var d = DataDir(a);
-            foreach (var k in kept) if (Inside(k, d)) return "Your " + (a.Name == "Vault" ? "backups are" : a.Name == "Capture" ? "captures are" : "clips are") + " inside " + d + ", so it stays.";
+            foreach (var k in kept) if (Inside(k, d)) return "Your " + (a.Name == "Vault" ? "backups are" : a.Name == "Capture" ? "captures are" : a.Name == "Photos" ? "photos are" : "clips are") + " inside " + d + ", so it stays.";
             return null;
         }
         // one line for the dialog about what is never touched (or null)
@@ -172,6 +181,8 @@ namespace HallowSetup
             if (a.Name == "Switch") return "Setup asks Hallow Switch to quit first, so it takes its Alt+Tab hook out cleanly if you had turned Replace Alt+Tab on (it's off unless you did, in its Settings) - Windows' own Alt+Tab is back at once.";
             if (a.Name == "Clock") return "Setup asks Hallow Clock to quit first, so your alarms, timers and reminders are saved - they stay with its settings (" + DataDir(a) + ") unless you tick \"Also remove my settings and data\".";
             if (a.Name == "Fonts") return "Fonts you installed with Hallow Fonts stay installed - they're ordinary Windows fonts (remove them in Hallow Fonts first if you want them gone). Setup asks it to quit first - if it's installing or removing fonts right now, Setup stops and asks you to wait. Your favourites and collections stay unless you tick \"Also remove my settings and data\".";
+            // v1.25
+            if (a.Name == "Photos") return "Your photos and videos are never touched" + (kept != null && kept.Count > 0 ? " (" + kept[0] + ")" : "") + ", nor the copy on your NAS. Phones stop backing up to this PC: Hallow Remote stops taking photos once Hallow Photos is gone. Its index and thumbnails follow \"Also remove my settings and data\" - Hallow Photos builds them again if you reinstall.";
             return null;
         }
         // v1.22: a second data folder in %LOCALAPPDATA% that follows "Also remove my settings and data" (null = none): Hallow Notes' backups
@@ -353,7 +364,10 @@ namespace HallowSetup
                 foreach (var k in new[] { @"Software\Classes\HallowTorrents.torrent", @"Software\Classes\HallowTorrents.magnet", @"Software\HallowTorrents" }) try { Registry.CurrentUser.DeleteSubKeyTree(RegRoot + k, false); } catch { }
                 try { using (var k = Registry.CurrentUser.OpenSubKey(RegRoot + @"Software\RegisteredApplications", true)) if (k != null) k.DeleteValue("Hallow Torrents", false); } catch { }
             }
-            if (a.Name == "Financials") Recycle(Path.Combine(DataDir(a), "hello.bin"));   // the Windows Hello unlock key, not the vault
+            if (a.Name == "Financials") Recycle(Path.Combine(DataDir(a), "hello.bin"));
+            // v1.25: Hallow Photos' receive.json tells Hallow Remote to take photos from phones and where to put them - it always goes (to the
+            // Recycle Bin), so phones stop sending to a library nobody organises any more (what Photos' own uninstaller does too)
+            if (a.Name == "Photos") { var rj = Path.Combine(DataDir(a), "receive.json"); if (File.Exists(rj)) { if (Recycle(rj)) notes.Add("Hallow Remote stops taking photos from your phones."); else { ok = false; notes.Add("Couldn't remove " + rj + " - Hallow Remote may keep taking photos until you remove it."); } } }   // the Windows Hello unlock key, not the vault
             if (a.Name == "Keys")
             {
                 foreach (var b in new[] { @"Software\Google\Chrome", @"Software\Microsoft\Edge", @"Software\BraveSoftware\Brave-Browser" })
@@ -410,7 +424,7 @@ namespace HallowSetup
                 var ld = LocalDataDir(a);   // v1.22: kept, and said so
                 if (ld != null && Directory.Exists(ld)) notes.Add(LocalDataWords(a) + (a.Name == "Updates" || a.Name == "Fonts" ? " stays in " : " stay in ") + ld + ".");
             }
-            var kn = a.Name == "Vault" ? "Your backups are still there." : a.Name == "Clips" ? "Your clips are still there." : a.Name == "Capture" ? "Your captures are still there." : a.Name == "Keys" ? "Your password vault is still in " + DataDir(a) + "." : a.Name == "Financials" ? "Your encrypted finance vault is still in " + DataDir(a) + "." : null;
+            var kn = a.Name == "Vault" ? "Your backups are still there." : a.Name == "Clips" ? "Your clips are still there." : a.Name == "Capture" ? "Your captures are still there." : a.Name == "Keys" ? "Your password vault is still in " + DataDir(a) + "." : a.Name == "Financials" ? "Your encrypted finance vault is still in " + DataDir(a) + "." : a.Name == "Photos" ? "Your photos and videos are still there." : null;
             if (kn != null) notes.Insert(0, kn);
             return new UninstallResult { Ok = ok, Message = (ok ? a.Title + " is uninstalled." : a.Title + " is partly uninstalled.") + (notes.Count > 0 ? " " + string.Join(" ", notes) : "") };
         }

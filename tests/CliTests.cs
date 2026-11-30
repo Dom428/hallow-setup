@@ -503,6 +503,91 @@ namespace HallowSetup.Tests
         }
         static HallowApp paintOf() { return Setup.Find("Paint"); }
 
+        // v1.25: Hallow Photos - the catalogue (after Fonts, Home & life), its icon, Start with Windows (a tray app: --tray), and the
+        // uninstall: the photo library is never touched (its LibraryDir, also with the box ticked; the data folder stays when the library is
+        // inside it), receive.json always goes to the Recycle Bin (Hallow Remote stops taking photos), settings / index / thumbnails only when
+        // ticked. Test mode on temp folders only: Hallow Photos' exe is never run, recycles are only recorded, the registry keys are made-up
+        // names under HKCU that don't exist (read / delete-if-there only - nothing is written).
+        static void NewApps125(string tmp)
+        {
+            var ph = Setup.Find("Photos");
+            Ok(ph != null && ph.Repo == "Dom428/hallow-photos" && Setup.Find("hallow photos") == ph && Setup.Find("HallowPhotos") == ph, "1.25: Hallow Photos in the catalogue with its repo");
+            if (ph == null) return;
+            Ok(ph.Icon == "images" && Icons.Get("images") != null, "1.25: icon images, path data in Icons.g.cs");
+            Ok(Setup.Apps.IndexOf(ph) == Setup.Apps.IndexOf(Setup.Find("Fonts")) + 1 && Setup.Apps.IndexOf(ph) + 1 == Setup.Apps.IndexOf(Setup.Find("Toolkit")) && !ph.IsToolkit, "1.25: after Fonts, before Toolkit");
+            Ok(Setup.Section("Photos") == "Home & life", "1.25: in the Home & life section");
+            Ok(ph.Desc.Contains("phone") && ph.Desc.Contains("NAS") && ph.Desc.Contains("Hallow Remote"), "1.25: description (phone, NAS, through Hallow Remote)");
+            Ok(ph.Exe.EndsWith(Path.Combine("Programs", "Hallow Photos", "HallowPhotos.exe")), "1.25: installed to %LOCALAPPDATA%/Programs/Hallow Photos/HallowPhotos.exe (the release zip's top folder)");
+            Ok(!ph.NoTray, "1.25: a tray app - Start with Windows is offered (--tray, what its own Settings writes)");
+            Ok(!Uninstaller.QuitAlways(ph) && !Uninstaller.QuitByCmdFirst(ph) && !Uninstaller.NeverForced(ph) && Uninstaller.LocalDataDir(ph) == null && !Uninstaller.IsBusyReply(ph, "error busy"), "1.25: no --cmd quit (its pipe has none), no busy rule, no second data folder");
+            var pf = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "src", "icons", "photos.png")); byte[] png = File.Exists(pf) ? File.ReadAllBytes(pf) : null;
+            Ok(png != null && png.Length > 24 && png[0] == 0x89 && png[1] == (byte)'P' && (png[16] << 24 | png[17] << 16 | png[18] << 8 | png[19]) == 64 && (png[20] << 24 | png[21] << 16 | png[22] << 8 | png[23]) == 64, "1.25: src/icons/photos.png is there (64 x 64 PNG like the others)");
+            var ico = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "HallowPhotos", "src", "hallow.ico"));
+            if (File.Exists(ico) && png != null) Ok(IcoFrame(File.ReadAllBytes(ico), 64) != null && IcoFrame(File.ReadAllBytes(ico), 64).SequenceEqual(png), "1.25: photos.png is the 64 px frame of Hallow Photos' own hallow.ico");
+
+            var names = new[] { "HALLOW_SETUP_API", "HALLOW_SETUP_LOCAL", "HALLOW_SETUP_RUNKEY", "HALLOW_SETUP_APPDATA", "HALLOW_SETUP_PROGRAMS", "HALLOW_SETUP_DESKTOP", "HALLOW_SETUP_PROGRAMDATA", "HALLOW_SETUP_REGROOT", "HALLOW_SETUP_PIPE" };
+            var keep = names.ToDictionary(n => n, n => Environment.GetEnvironmentVariable(n));
+            var root = Path.Combine(tmp, "apps125"); var lo = Path.Combine(root, "local"); var ad = Path.Combine(root, "appdata"); var sm = Path.Combine(root, "startmenu"); var dt = Path.Combine(root, "desktop"); var pd = Path.Combine(root, "programdata");
+            var lib = Path.Combine(root, "pictures", "Hallow Photos");
+            var fake = "HallowSetupTest-" + Guid.NewGuid().ToString("N");   // never created: every registry step finds nothing there
+            try
+            {
+                foreach (var d in new[] { lo, ad, sm, dt, pd, Path.Combine(lib, "2024", "07 July"), Path.Combine(lib, ".hallow-incoming") }) Directory.CreateDirectory(d);
+                File.WriteAllText(Path.Combine(lib, "2024", "07 July", "IMG_0001.jpg"), "made-up photo"); File.WriteAllText(Path.Combine(lib, ".hallow-incoming", "part.tmp"), "made-up upload");
+                var sep = Path.DirectorySeparatorChar.ToString();
+                var vals = new Dictionary<string, string> { { "HALLOW_SETUP_API", "http://127.0.0.1:9/unused" }, { "HALLOW_SETUP_LOCAL", lo }, { "HALLOW_SETUP_RUNKEY", "Software" + sep + fake + sep + "Run" }, { "HALLOW_SETUP_APPDATA", ad },
+                    { "HALLOW_SETUP_PROGRAMS", sm }, { "HALLOW_SETUP_DESKTOP", dt }, { "HALLOW_SETUP_PROGRAMDATA", pd }, { "HALLOW_SETUP_REGROOT", "Software" + sep + fake }, { "HALLOW_SETUP_PIPE", fake } };
+                foreach (var kv in vals) Environment.SetEnvironmentVariable(kv.Key, kv.Value);
+                Ok(Setup.TestMode && Uninstaller.TestGuard() == null, "1.25: test mode with every place pointing at temp folders / made-up keys");
+                Ok(!ph.StartsWithWindows && Uninstaller.DataDir(ph) == Path.Combine(ad, "HallowPhotos"), "1.25: no Start with Windows value read (the made-up key); settings in %APPDATA%/HallowPhotos");
+                var data = Uninstaller.DataDir(ph); Directory.CreateDirectory(data);
+                Func<string, string> settings = libDir => "{\"LibraryDir\":" + new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(libDir) + ",\"Receive\":true,\"NasDir\":\"\"}";
+                Func<bool, string, UninstallResult> run = (withData, libDir) =>
+                {
+                    var prog = Path.Combine(lo, "Programs", ph.Title); Directory.CreateDirectory(prog); File.WriteAllText(Path.Combine(prog, "HallowPhotos.exe"), "not a real exe");
+                    Directory.CreateDirectory(Path.Combine(data, "thumbs")); File.WriteAllText(Path.Combine(data, "settings.json"), settings(libDir));
+                    File.WriteAllText(Path.Combine(data, "library.json"), "{}"); File.WriteAllText(Path.Combine(data, "receive.json"), "{\"receive\":true}");
+                    File.WriteAllText(Path.Combine(sm, ph.Title + ".lnk"), "x"); File.WriteAllText(Path.Combine(dt, ph.Title + ".lnk"), "x");
+                    lock (Uninstaller.TestLog) Uninstaller.TestLog.Clear();
+                    Uninstaller.RecordRecycle = true;
+                    try { return Uninstaller.Uninstall(ph, withData, false, p => { }); } finally { Uninstaller.RecordRecycle = false; }
+                };
+                Func<string> logText = () => string.Join(" | ", Uninstaller.TestLog.Select(l => l.Replace(root, "<tmp>")));
+                File.WriteAllText(Path.Combine(data, "settings.json"), settings(lib));
+                var kept = Uninstaller.KeptFolders(ph);
+                Ok(kept != null && kept.Count == 1 && kept[0] == lib && Uninstaller.DataBlocked(ph) == null, "1.25: the kept folder is its library (LibraryDir from its settings)");
+                File.WriteAllText(Path.Combine(data, "settings.json"), settings(""));
+                var dk = Uninstaller.KeptFolders(ph);
+                Ok(dk != null && dk.Count == 1 && dk[0] == Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Hallow Photos"), "1.25: no LibraryDir - the default Pictures/Hallow Photos is kept");
+                var note = Uninstaller.KeptNote(ph);
+                Ok(note != null && note.Contains("never touched") && note.Contains("NAS") && note.Contains("Hallow Remote stops taking photos") && note.Contains("index and thumbnails"), "1.25: the dialog's note - photos and the NAS copy never touched, Remote stops taking photos, index and thumbnails follow the tick");
+                Ok(UninstallDialog.DataText(ph) == data && UninstallDialog.FooterText(ph) == "Everything removed goes to the Recycle Bin, so you can get it back.", "1.25: the tick box's line and the footer are the usual ones");
+
+                // not ticked: program folder and shortcuts go, receive.json goes (to the Recycle Bin), settings and the library stay
+                var r = run(false, lib); var log = Uninstaller.TestLog.ToList(); var progDir = Path.Combine(lo, "Programs", ph.Title);
+                Ok(r.Ok && !log.Any(l => l.StartsWith("run ")) && log.Contains("recycle " + progDir) && log.Contains("recycle " + Path.Combine(sm, ph.Title + ".lnk")) && log.Contains("recycle " + Path.Combine(data, "receive.json")), "1.25: not ticked - receive.json, shortcuts and program folder to the Recycle Bin, nothing run (" + logText() + ")");
+                Ok(!log.Contains("recycle " + data) && !log.Any(l => l.StartsWith("recycle " + lib)) && r.Message.Contains("Your settings stay in " + data) && r.Message.Contains("Hallow Remote stops taking photos") && r.Message.Contains("Your photos and videos are still there"), "1.25: not ticked - settings and library stay, and it says so (" + r.Message.Replace(root, "<tmp>") + ")");
+                // ticked: the settings folder (index, thumbnails) goes too - never the library
+                r = run(true, lib); log = Uninstaller.TestLog.ToList();
+                Ok(r.Ok && log.IndexOf("recycle " + data) > log.IndexOf("recycle " + progDir) && !log.Any(l => l.StartsWith("recycle " + lib)) && r.Message.Contains("Settings and data are in the Recycle Bin"), "1.25: ticked - settings, index and thumbnails to the Recycle Bin after the program folder, the library never (" + logText() + ")");
+                // a library inside the settings folder: that folder stays even when ticked (receive.json still goes)
+                var inner = Path.Combine(data, "My library");
+                r = run(true, inner); log = Uninstaller.TestLog.ToList();
+                Ok(Uninstaller.DataBlocked(ph) != null && Uninstaller.DataBlocked(ph).Contains("photos are inside") && !log.Contains("recycle " + data) && log.Contains("recycle " + Path.Combine(data, "receive.json")) && r.Message.Contains("photos are inside"), "1.25: library inside its settings folder - the folder stays, receive.json still goes (" + r.Message.Replace(root, "<tmp>") + ")");
+                // no receive.json (never received): nothing to say about Remote
+                File.Delete(Path.Combine(data, "receive.json"));
+                lock (Uninstaller.TestLog) Uninstaller.TestLog.Clear(); Uninstaller.RecordRecycle = true;
+                try { r = Uninstaller.Uninstall(ph, false, false, p => { }); } finally { Uninstaller.RecordRecycle = false; }
+                Ok(r.Ok && !r.Message.Contains("Hallow Remote stops"), "1.25: no receive.json - nothing said about Hallow Remote");
+                Ok(File.Exists(Path.Combine(lib, "2024", "07 July", "IMG_0001.jpg")) && File.Exists(Path.Combine(lib, ".hallow-incoming", "part.tmp")) && Directory.Exists(progDir), "1.25: test mode deleted nothing (the made-up library, its staging folder and the program folder are still on disk)");
+            }
+            finally
+            {
+                Uninstaller.RecordRecycle = false;
+                foreach (var kv in keep) Environment.SetEnvironmentVariable(kv.Key, kv.Value);
+            }
+        }
+
         static void CliTests(string tmp)        {
             // ---- the catalogue: every current family app or part
             NewApps119(tmp);
@@ -510,7 +595,8 @@ namespace HallowSetup.Tests
             NewApps121(tmp);
             NewApps122(tmp);
             NewApps123(tmp);
-            foreach (var n in new[] { "Hub", "Toolkit", "Mixer", "Overlay", "Remote", "Vault", "Clips", "Keys", "Assist", "Guard", "Tasks", "Browser", "VPN", "Torrents", "Financials", "Email", "Home", "Gear", "Capture", "Display", "Find", "Files", "Net", "Paint", "Notes", "Uninstall", "Doctor", "Updates", "Switch", "Clock", "Fonts" })
+            NewApps125(tmp);
+            foreach (var n in new[] { "Hub", "Toolkit", "Mixer", "Overlay", "Remote", "Vault", "Clips", "Keys", "Assist", "Guard", "Tasks", "Browser", "VPN", "Torrents", "Financials", "Email", "Home", "Gear", "Capture", "Display", "Find", "Files", "Net", "Paint", "Notes", "Uninstall", "Doctor", "Updates", "Switch", "Clock", "Fonts", "Photos" })
                 Ok(Setup.Find(n) != null && Setup.Find(n).Repo == "Dom428/hallow-" + n.ToLowerInvariant(), "catalogue: Hallow " + n);
             Ok(Shield.Repo == "Dom428/hallow-shield", "catalogue: Hallow Shield (browser extension)");
             Ok(Setup.FindOther("Places") != null && Setup.FindOther("Places").Kind == "server" && Setup.FindOther("Authenticator") != null && Setup.FindOther("Authenticator").Kind == "phone", "catalogue: Places (NAS) and Authenticator (phone) listed, not installable");
