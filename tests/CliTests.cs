@@ -588,6 +588,98 @@ namespace HallowSetup.Tests
             }
         }
 
+        // v1.26: Hallow Updates' "Start it in the tray with Windows" before it's installed (off by default, applied only after a good install,
+        // the same Run value as Hallow Updates 1.3's own Settings > Tray switch), --install <App> --start-with-windows, the --list fields, and
+        // Hallow Clock's wiring from its README. The Run key is a made-up HKCU key (HALLOW_SETUP_RUNKEY) that's removed afterwards - never
+        // the real Run key; installs run against the local stand-in for GitHub in temp folders, and no installed app is started.
+        static void NewApps126(string tmp)
+        {
+            var upd = Setup.Find("Updates"); var clk = Setup.Find("Clock");
+            Ok(upd != null && clk != null && upd.Repo == "Dom428/hallow-updates" && clk.Repo == "Dom428/hallow-clock", "1.26: Updates and Clock are in the catalogue");
+            if (upd == null || clk == null) return;
+            Ok(upd.OffersStartAtInstall && !clk.OffersStartAtInstall && !Setup.Apps.Any(a => a != upd && a.OffersStartAtInstall), "1.26: only Hallow Updates offers the choice before installing");
+            Ok(!upd.StartAfterInstall && Setup.Apps.All(a => !a.StartAfterInstall), "1.26: the choice is off by default");
+            Ok(upd.CanStartWithWindows && clk.CanStartWithWindows && !Setup.Find("Doctor").CanStartWithWindows && !Setup.Find("Toolkit").CanStartWithWindows && !Setup.Find("Files").CanStartWithWindows, "1.26: who can start with Windows (tray apps yes; windowed apps and Toolkit no)");
+            // Clock per its README: release, folder, Start with Windows --tray as HallowClock, --cmd quit first, data in %APPDATA%\HallowClock, Everyday
+            Ok(clk.Exe.EndsWith(Path.Combine("Programs", "Hallow Clock", "HallowClock.exe")) && Uninstaller.QuitByCmdFirst(clk) && Uninstaller.DataDir(clk).EndsWith("HallowClock") && Setup.Section("Clock") == "Everyday" && !clk.NoTray, "1.26: Hallow Clock wired as its README asks (folder, --cmd quit first, data folder, Everyday, tray)");
+            Ok(upd.Exe.EndsWith(Path.Combine("Programs", "Hallow Updates", "HallowUpdates.exe")) && Uninstaller.QuitByCmdFirst(upd) && Uninstaller.IsBusyReply(upd, "error busy updating"), "1.26: Hallow Updates wired as its README asks (folder, --cmd quit first, waits while it updates)");
+            // the flag
+            Ok(Cli.StartFlag(new[] { "--install", "Updates" }, "Updates") == null && !upd.StartAfterInstall, "--start-with-windows: not given - nothing changes");
+            Ok(Cli.StartFlag(new[] { "--install", "Doctor", "--start-with-windows" }, "Doctor").Item1 == 2 && Cli.StartFlag(new[] { "--install", "Toolkit", "--start-with-windows" }, "Toolkit").Item2.Contains("own shortcut"), "--start-with-windows: windowed apps and Toolkit - exit 2");
+            Ok(Cli.StartFlag(new[] { "--install", "Updates", "--start-with-windows" }, "updates") == null && upd.StartAfterInstall, "--start-with-windows: Updates - remembered for after the install");
+            upd.StartAfterInstall = false;
+
+            var names = new[] { "HALLOW_SETUP_API", "HALLOW_SETUP_LOCAL", "HALLOW_SETUP_RUNKEY", "HALLOW_SETUP_DRYRUN" };
+            var keep = names.ToDictionary(n => n, n => Environment.GetEnvironmentVariable(n));
+            var fake = "HallowSetupTest-" + Guid.NewGuid().ToString("N"); var runKey = @"Software\" + fake + @"\Run";
+            var lo = Path.Combine(tmp, "apps126");
+            Func<string, string> runValue = n => { using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(runKey)) return k == null ? null : k.GetValue(n) as string; };
+            try
+            {
+                Directory.CreateDirectory(lo);
+                Environment.SetEnvironmentVariable("HALLOW_SETUP_API", "http://127.0.0.1:9/unused"); Environment.SetEnvironmentVariable("HALLOW_SETUP_LOCAL", lo);
+                Environment.SetEnvironmentVariable("HALLOW_SETUP_RUNKEY", runKey); Environment.SetEnvironmentVariable("HALLOW_SETUP_DRYRUN", null);
+                Ok(Setup.RunKey == runKey && !Setup.RunKey.EndsWith(@"CurrentVersion\Run"), "1.26: the tests use a made-up Run key");
+                // not asked for: nothing written
+                Ok(Setup.AfterInstall(upd, "Hallow Updates 1.3 is installed.") == "Hallow Updates 1.3 is installed." && runValue("HallowUpdates") == null, "1.26: not ticked - no Start with Windows");
+                // asked for, but the exe isn't there (the install didn't really happen): nothing written
+                upd.StartAfterInstall = true;
+                Ok(Setup.AfterInstall(upd, "Hallow Updates 1.3 is installed.") == "Hallow Updates 1.3 is installed." && runValue("HallowUpdates") == null, "1.26: ticked but nothing installed - nothing written");
+                // a failed install: nothing written (the stand-in API isn't there)
+                var failed = Setup.InstallAndStart(upd, p => { });
+                Ok(!Setup.Succeeded(failed) && runValue("HallowUpdates") == null && upd.StartAfterInstall, "1.26: a failed install never turns it on (" + failed + ")");
+                // installed: the value Hallow Updates 1.3 writes itself
+                Directory.CreateDirectory(Path.GetDirectoryName(upd.Exe)); File.WriteAllText(upd.Exe, "not a real exe");
+                var m = Setup.AfterInstall(upd, "Hallow Updates 1.3 is installed.");
+                Ok(m == "Hallow Updates 1.3 is installed. It starts in the tray with Windows." && runValue("HallowUpdates") == "\"" + upd.Exe + "\" --tray" && upd.StartsWithWindows && !upd.StartAfterInstall, "1.26: installed - HallowUpdates = \"<exe>\" --tray, said, and the choice is used up");
+                Ok(Setup.Succeeded(m) && !Setup.Succeeded("The download doesn't match GitHub's checksum - Hallow Updates not installed. It starts in the tray with Windows."), "1.26: the added words keep a good install good (and a failed one failed)");
+                upd.SetStartWithWindows(false);
+                Ok(runValue("HallowUpdates") == null && !upd.StartsWithWindows, "1.26: More > Start with Windows off removes it again");
+                // a windowed app never gets one, even if asked
+                var doc = Setup.Find("Doctor"); doc.StartAfterInstall = true; Directory.CreateDirectory(Path.GetDirectoryName(doc.Exe)); File.WriteAllText(doc.Exe, "x");
+                Ok(Setup.AfterInstall(doc, "ok.") == "ok." && runValue("HallowDoctor") == null, "1.26: a windowed app never starts with Windows");
+                doc.StartAfterInstall = false;
+                File.Delete(doc.Exe); File.Delete(upd.Exe);
+            }
+            finally
+            {
+                upd.StartAfterInstall = false;
+                foreach (var kv in keep) Environment.SetEnvironmentVariable(kv.Key, kv.Value);
+            }
+
+            // the real exe against the stand-in GitHub: --install Updates --quiet --start-with-windows
+            var exe = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\HallowSetup.exe"));
+            var local = Path.Combine(tmp, "local126"); Directory.CreateDirectory(local);
+            try
+            {
+                using (var gh = new FakeGitHub())
+                {
+                    var env = new Dictionary<string, string> { { "HALLOW_SETUP_API", gh.Url }, { "HALLOW_SETUP_LOCAL", local }, { "HALLOW_SETUP_TOOLKIT", Path.Combine(tmp, "toolkit126") }, { "HALLOW_SETUP_RUNKEY", runKey } };
+                    var stub = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "SetupTests.exe");
+                    gh.Release("Updates", "v1.0", AppZip("Updates", stub)); gh.Release("Clock", "v1.0", AppZip("Clock", stub)); gh.Release("Doctor", "v1.0", AppZip("Doctor", stub));
+                    var r = Setup_(exe, "--install Doctor --quiet --start-with-windows", env);
+                    Ok(r.Item1 == 2 && !gh.Hits.Any(h => h.StartsWith("/dl/Doctor")), "--install Doctor --start-with-windows: exit 2, nothing downloaded (" + r.Item2 + ")");
+                    r = Setup_(exe, "--install Clock --quiet", env);
+                    Ok(r.Item1 == 0 && runValue("HallowClock") == null, "--install Clock without the flag: installed, no Start with Windows (" + r.Item2 + ")");
+                    r = Setup_(exe, "--install Updates --quiet --start-with-windows", env);
+                    var updExe = Path.Combine(local, @"Programs\Hallow Updates\HallowUpdates.exe");
+                    Ok(r.Item1 == 0 && File.Exists(updExe) && r.Item2.EndsWith("It starts in the tray with Windows.") && runValue("HallowUpdates") == "\"" + updExe + "\" --tray", "--install Updates --start-with-windows: installed, then HallowUpdates = \"<exe>\" --tray (" + r.Item2 + ")");
+                    r = Setup_(exe, "--list --json", env);
+                    var list = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(r.Item2);
+                    var items = ((System.Collections.ArrayList)list["items"]).Cast<Dictionary<string, object>>().ToList();
+                    Func<string, Dictionary<string, object>> it = n => items.First(i => (string)i["name"] == n);
+                    Ok((bool)it("Updates")["startsWithWindows"] && (bool)it("Updates")["canStartWithWindows"] && !(bool)it("Clock")["startsWithWindows"] && !(bool)it("Doctor")["canStartWithWindows"] && !(bool)it("Toolkit")["canStartWithWindows"], "--list --json: canStartWithWindows / startsWithWindows");
+                    using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(runKey, true)) k.DeleteValue("HallowUpdates", false);
+                    r = Setup_(exe, "--update Updates --quiet --start-with-windows", env);
+                    Ok(r.Item1 == 0 && r.Item2.Contains("is up to date") && r.Item2.EndsWith("It starts in the tray with Windows.") && runValue("HallowUpdates") != null, "--update Updates --start-with-windows when it's up to date: turned on, nothing downloaded again (" + r.Item2 + ")");
+                    Ok(!gh.Hits.Any(h => !h.StartsWith("/repos/Dom428/hallow-") && !h.StartsWith("/dl/")), "1.26: only the family's release addresses were asked for");
+                }
+            }
+            finally { try { Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(@"Software\" + fake, false); } catch { } }
+            Ok(Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\" + fake) == null, "1.26: the made-up Run key is gone again");
+            Ok(Program.Version == "1.26" && typeof(Program).Assembly.GetName().Version.ToString() == "1.26.0.0", "version 1.26 (1.26.0.0)");
+        }
+
         static void CliTests(string tmp)        {
             // ---- the catalogue: every current family app or part
             NewApps119(tmp);
@@ -596,6 +688,7 @@ namespace HallowSetup.Tests
             NewApps122(tmp);
             NewApps123(tmp);
             NewApps125(tmp);
+            NewApps126(tmp);
             foreach (var n in new[] { "Hub", "Toolkit", "Mixer", "Overlay", "Remote", "Vault", "Clips", "Keys", "Assist", "Guard", "Tasks", "Browser", "VPN", "Torrents", "Financials", "Email", "Home", "Gear", "Capture", "Display", "Find", "Files", "Net", "Paint", "Notes", "Uninstall", "Doctor", "Updates", "Switch", "Clock", "Fonts", "Photos" })
                 Ok(Setup.Find(n) != null && Setup.Find(n).Repo == "Dom428/hallow-" + n.ToLowerInvariant(), "catalogue: Hallow " + n);
             Ok(Shield.Repo == "Dom428/hallow-shield", "catalogue: Hallow Shield (browser extension)");

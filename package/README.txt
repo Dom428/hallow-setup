@@ -25,6 +25,12 @@ HALLOW SHIELD (BROWSER EXTENSION)
 - Shield 1.6 and newer: Setup also registers the Hallow family bridge for your user (no admin), so Hallow Hub and
   Remote can show what Shield blocked - only once you turn on "Share counts with Hallow apps on this PC" in Shield.
 
+WHAT'S NEW IN 1.26
+- Hallow Updates' row has "Start it in the tray with Windows" before you install it (unticked).
+  Tick it and Setup turns on Start with Windows once the install worked - the same switch as in
+  Hallow Updates' own Settings > Tray. Change it later under the row's ... More menu.
+- For Hallow Hub and Remote: --install Updates --start-with-windows does the same from the command line.
+
 WHAT'S NEW IN 1.25
 - Hallow Photos in the list (Home & life): private photo and video backup from your Android phone
   to this PC and on to your NAS. Start with Windows starts it in the tray.

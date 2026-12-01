@@ -33,6 +33,10 @@ namespace HallowSetup
         public string Title { get { return "Hallow " + Name; } }
         public string Repo { get { return "Dom428/hallow-" + Name.ToLowerInvariant(); } }
         public bool Ticked;   // v1.1: picked for "Install ticked"
+        // v1.26: "Start it in the tray with Windows" - offered before installing Hallow Updates (off by default); applied once it's installed
+        public bool OffersStartAtInstall { get { return Name == "Updates"; } }
+        public bool CanStartWithWindows { get { return !IsToolkit && !NoTray; } }
+        public bool StartAfterInstall;
         public string Exe { get { return IsToolkit ? Path.Combine(Setup.ToolkitDir, "HallowToolkit.ps1") : Path.Combine(Setup.Local, "Programs", "Hallow " + Name, "Hallow" + Name + ".exe"); } }
         public bool Installed { get { return File.Exists(Exe); } }
         public Version InstalledVersion
@@ -267,8 +271,28 @@ namespace HallowSetup
             }
             finally { if (!keep) try { Directory.Delete(tmp, true); } catch { } }
         }
+        // v1.26: Install, then - when the user asked for it before installing (the window's tick box or --start-with-windows) - the app's
+        // Start with Windows value ("Hallow<App>" = "<exe>" --tray, what its own Settings switch writes). Only after a successful install.
+        public static string InstallAndStart(HallowApp a, Action<string> progress)
+        {
+            var msg = Install(a, progress);
+            return Succeeded(msg) ? AfterInstall(a, msg) : msg;
+        }
+        public static string AfterInstall(HallowApp a, string msg)
+        {
+            if (a == null || !a.StartAfterInstall || !a.CanStartWithWindows) return msg;
+            if (!a.Installed && !DryRun) return msg;
+            try { a.SetStartWithWindows(true); a.StartAfterInstall = false; return msg + " It starts in the tray with Windows."; }
+            catch (Exception e) { return msg + " Start with Windows wasn't turned on: " + e.Message; }
+        }
         // v1.18: did Install() work? ("... not installed." also contains "installed" - the window used to show those in green)
-        public static bool Succeeded(string msg) { return msg != null && (msg.EndsWith(" is installed.") || msg.Contains("installer is running") || msg.Contains("'s installer is running") || msg.Contains("test run")); }
+        public static bool Succeeded(string msg)
+        {
+            if (msg == null) return false;
+            foreach (var tail in new[] { " It starts in the tray with Windows.", " Start with Windows wasn't turned on:" }) { int i = msg.IndexOf(tail); if (i > 0) msg = msg.Substring(0, i); }   // v1.26: AfterInstall's words
+            return Succeeded0(msg);
+        }
+        static bool Succeeded0(string msg) { return msg != null && (msg.EndsWith(" is installed.") || msg.Contains("installer is running") || msg.Contains("'s installer is running") || msg.Contains("test run")); }
         // ---- v1.1: install several apps one after another (Toolkit last, since it asks for admin). One line per app.
         public static List<string> InstallMany(IEnumerable<HallowApp> apps, Action<string> progress)
         {
@@ -276,7 +300,7 @@ namespace HallowSetup
             foreach (var a in apps.OrderBy(x => x.IsToolkit ? 1 : 0).ToList())
             {
                 progress("Installing " + a.Title + " (" + (res.Count + 1) + " of " + apps.Count() + ")...");
-                string r; try { r = Install(a, progress); } catch (Exception e) { r = a.Title + ": install failed - " + e.Message; }
+                string r; try { r = InstallAndStart(a, progress); } catch (Exception e) { r = a.Title + ": install failed - " + e.Message; }
                 res.Add(r);
             }
             return res;

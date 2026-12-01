@@ -6,6 +6,9 @@
 //        3 Hallow Toolkit needs the window (it installs as admin), 4 the installer is still running.
 //        Already up to date: nothing is downloaded (exit 0) unless --force.
 //   HallowSetup.exe --update <App> ...   the same, but only when it's installed (exit 2 if it isn't)
+//   v1.26: --start-with-windows (with --install / --update) also turns on the app's Start with Windows (in the tray) once it's
+//        installed - or straight away when it's already up to date. Exit 2 for an app that has none (windowed apps, Toolkit).
+//        --list --json items get "canStartWithWindows" and "startsWithWindows".
 // Downloads are exactly the window's: the family's own GitHub releases only, checked against GitHub's SHA-256.
 // Output goes to stdout (when a parent reads it, or the console it was started from) and, with --out, to that file (UTF-8).
 using System;
@@ -53,6 +56,7 @@ namespace HallowSetup
             if (name == null && (Has(args, "--install") || Has(args, "--update"))) { Write(args, "error use: --install <App> (one of " + string.Join(", ", Names()) + ")"); return 2; }
             if (name == null) return null;
             var check = Check(name, Has(args, "--update"));
+            if (check == null) check = StartFlag(args, name);   // v1.26
             if (check != null) { Write(args, "error " + check.Item2); return check.Item1; }
             if (!Has(args, "--quiet")) return null;   // the window does it
             var r = InstallOne(name, Has(args, "--force"), p => { });
@@ -72,6 +76,14 @@ namespace HallowSetup
             if (updateOnly && !a.Installed) return Tuple.Create(2, a.Title + " isn't installed - use --install.");
             return null;
         }
+        // v1.26: --start-with-windows - null when it isn't given or the app can start with Windows (then StartAfterInstall is set), else (2, why)
+        public static Tuple<int, string> StartFlag(string[] args, string name)
+        {
+            if (!Has(args, "--start-with-windows")) return null;
+            var a = Setup.Find(name);
+            if (a == null || !a.CanStartWithWindows) return Tuple.Create(2, (a == null ? "That" : a.Title) + " has no Start with Windows" + (a != null && a.IsToolkit ? " (it starts from its own shortcut)." : " - it opens from its shortcut."));
+            a.StartAfterInstall = true; return null;
+        }
         public static bool Quietable(string name) { var a = Setup.Find(name); return a == null || !a.IsToolkit; }
 
         // installs or updates one app (or Shield's Chrome / Edge / Brave copy): (exit code, sentence)
@@ -90,9 +102,9 @@ namespace HallowSetup
             {
                 try { var r = Setup.LatestReleaseOf(a.Repo); object t; if (r.TryGetValue("tag_name", out t)) a.Latest = Setup.Ver(t as string); } catch { }
                 var iv = a.InstalledVersion;
-                if (iv != null && a.Latest != null && !(a.Latest > iv)) return Tuple.Create(0, a.Title + " " + Setup.Show(iv) + " is up to date.");
+                if (iv != null && a.Latest != null && !(a.Latest > iv)) return Tuple.Create(0, Setup.AfterInstall(a, a.Title + " " + Setup.Show(iv) + " is up to date."));   // v1.26: --start-with-windows still applies
             }
-            string msg; try { msg = Setup.Install(a, progress); } catch (Exception e) { msg = "Install failed: " + e.Message; }
+            string msg; try { msg = Setup.InstallAndStart(a, progress); } catch (Exception e) { msg = "Install failed: " + e.Message; }
             return Tuple.Create(Setup.Succeeded(msg) ? 0 : msg.Contains("is still running") ? 4 : 1, msg);
         }
 
@@ -106,7 +118,8 @@ namespace HallowSetup
                 var iv = a.InstalledVersion;
                 items.Add(new Dictionary<string, object> { { "name", a.Name }, { "title", a.Title }, { "kind", a.IsToolkit ? "toolkit" : "app" }, { "installable", true }, { "repo", a.Repo },
                     { "installed", a.Installed }, { "version", iv == null ? null : Setup.Show(iv) }, { "latest", a.Latest == null ? null : Setup.Show(a.Latest) },
-                    { "updateAvailable", a.UpdateAvailable }, { "running", a.Installed && a.Running }, { "needsAdmin", a.IsToolkit } });
+                    { "updateAvailable", a.UpdateAvailable }, { "running", a.Installed && a.Running }, { "needsAdmin", a.IsToolkit },
+                    { "canStartWithWindows", a.CanStartWithWindows }, { "startsWithWindows", a.CanStartWithWindows && a.Installed && a.StartsWithWindows } });   // v1.26
             }
             var sv = Shield.InstalledVersion("chrome");
             items.Add(new Dictionary<string, object> { { "name", "Shield" }, { "title", "Hallow Shield" }, { "kind", "extension" }, { "installable", true }, { "repo", Shield.Repo },

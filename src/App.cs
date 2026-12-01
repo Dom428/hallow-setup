@@ -33,6 +33,8 @@
 //       Install / Update / Open; Start with Windows, Reinstall and Uninstall under each row's More), Look in the top bar's More menu, a slim status bar.
 // v1.25: Hallow Photos (a tray app: Start with Windows --tray) in the list, under Home & life. Its photo library and NAS copy are never
 //       touched; its receive.json always goes so Hallow Remote stops taking photos; settings, index and thumbnails only when ticked.
+// v1.26: Hallow Updates' row offers "Start it in the tray with Windows" before it's installed (off by default; turned on once the
+//       install worked - the same Run value as its own Settings > Tray switch), and --install Updates --start-with-windows does the same.
 using System;
 using System.Linq;
 using System.Reflection;
@@ -48,14 +50,14 @@ using System.Windows.Media.Imaging;
 [assembly: AssemblyTitle("Hallow Setup")]
 [assembly: AssemblyProduct("Hallow Setup")]
 [assembly: AssemblyDescription("Install and update the Hallow apps")]
-[assembly: AssemblyVersion("1.25.0.0")]
-[assembly: AssemblyFileVersion("1.25.0.0")]
+[assembly: AssemblyVersion("1.26.0.0")]
+[assembly: AssemblyFileVersion("1.26.0.0")]
 
 namespace HallowSetup
 {
     public static class Program
     {
-        public const string Version = "1.25";
+        public const string Version = "1.26";
         public static string AccentHex = "#F07820";
         static string ThemeXaml;
         // v1.10: Theme.xaml in light or dark with the Hallow accent picked in Hallow Toolkit (if any)
@@ -85,7 +87,7 @@ namespace HallowSetup
             if (ti >= 0 && ti + 2 < args.Length && Setup.TestMode)
             {
                 var a = Setup.Apps.FirstOrDefault(x => string.Equals(x.Name, args[ti + 1], StringComparison.OrdinalIgnoreCase)); string res;
-                try { res = a == null ? "no such app" : Setup.Install(a, p => { }); } catch (Exception e) { res = "Install failed: " + e.Message; }
+                try { if (a != null && Array.IndexOf(args, "--start-with-windows") >= 0) a.StartAfterInstall = true; res = a == null ? "no such app" : Setup.InstallAndStart(a, p => { }); } catch (Exception e) { res = "Install failed: " + e.Message; }
                 System.IO.File.WriteAllText(args[ti + 2], res); return;
             }
             int mi = Array.IndexOf(args, "--test-install-all");   // developer tests only: install several, one after another
@@ -131,7 +133,9 @@ namespace HallowSetup
                 Snap.On = true; ApplyTheme(false); var sw = new MainWindow(); sw.SnapAll(args[si + 1]);
                 sw.Redraw(true); sw.SnapAll(System.IO.Path.Combine(args[si + 1], "light")); return;   // the same window switched live
             }
-            var w = new MainWindow(); w.StartWith = Cli.WindowInstall(args); app.Run(w);
+            var w = new MainWindow(); w.StartWith = Cli.WindowInstall(args);
+            if (w.StartWith != null) Cli.StartFlag(args, w.StartWith);   // v1.26: --start-with-windows (an app without one just installs)
+            app.Run(w);
         }
     }
 
@@ -405,7 +409,18 @@ namespace HallowSetup
             if (!installed) act = ActBtn("Install", false, !busy, () => Install(a));   // quiet: the filled accent is for Update and Install ticked
             else if (a.UpdateAvailable) act = ActBtn("Update", true, !busy, () => Install(a));
             else act = ActBtn("Open", false, true, () => OpenApp(a), a.IsToolkit ? "Opens Hallow Toolkit from its shortcut (Windows asks you - it runs as admin)" : "Start " + a.Title);
-            return RowShell(TickBox(a), IconCell(a.Name, a.Icon), TextCell(a.Title, state, a.Desc, null), act, MoreButton(a.Title, installed ? (Func<ContextMenu>)(() => AppMenu(a)) : null));
+            var text = TextCell(a.Title, state, a.Desc, null);
+            if (!installed && a.OffersStartAtInstall && a.CanStartWithWindows) ((StackPanel)text).Children.Add(StartAtInstallBox(a));   // v1.26
+            return RowShell(TickBox(a), IconCell(a.Name, a.Icon), text, act, MoreButton(a.Title, installed ? (Func<ContextMenu>)(() => AppMenu(a)) : null));
+        }
+        // v1.26: before Hallow Updates is installed - the choice to start it in the tray with Windows (unticked; applied after a good install)
+        CheckBox StartAtInstallBox(HallowApp a)
+        {
+            var cb = new CheckBox { Content = new TextBlock { Text = "Start it in the tray with Windows", FontSize = 11.5, TextWrapping = TextWrapping.Wrap }, IsChecked = a.StartAfterInstall, IsEnabled = !busy, Margin = new Thickness(0, 6, 0, 0),
+                HorizontalAlignment = HorizontalAlignment.Left, ToolTip = "After installing, " + a.Title + " starts in the tray when you sign in (checks once a day, never during a game). Change it later in its Settings > Tray or under More here." };
+            System.Windows.Automation.AutomationProperties.SetName(cb, "Start " + a.Title + " in the tray with Windows");
+            cb.Click += (s, e) => { a.StartAfterInstall = cb.IsChecked == true; };
+            return cb;
         }
         // the rest of an installed app's actions: Start with Windows, Open (when the action is Update), Reinstall, Uninstall
         ContextMenu AppMenu(HallowApp a)
@@ -654,7 +669,7 @@ namespace HallowSetup
             new Thread(() =>
             {
                 string msg; bool ok;
-                try { msg = Setup.Install(a, p => Dispatcher.BeginInvoke(new Action(() => { status.Text = p; status.Foreground = (Brush)FindResource("Muted"); }))); ok = Setup.Succeeded(msg); }
+                try { msg = Setup.InstallAndStart(a, p => Dispatcher.BeginInvoke(new Action(() => { status.Text = p; status.Foreground = (Brush)FindResource("Muted"); }))); ok = Setup.Succeeded(msg); }
                 catch (Exception e) { msg = "Install failed: " + e.Message; ok = false; }
                 Dispatcher.BeginInvoke(new Action(() => { busy = false; checkBtn.IsEnabled = true; Refresh(); Say(msg, !ok); }));
             }) { IsBackground = true }.Start();
