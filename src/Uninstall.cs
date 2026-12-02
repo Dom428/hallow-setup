@@ -17,6 +17,10 @@
 // v1.25: Hallow Photos - its photo library (Pictures\Hallow Photos or the folder you picked, with the staging folder inside) and the NAS copy
 // are never touched. Its receive.json always goes (to the Recycle Bin), so Hallow Remote stops taking photos from phones; its settings,
 // index and thumbnails follow the data tick. Photos has no "quit" on its pipe (yet), so a running copy is closed only after you say yes.
+// v1.27: Hallow NAS and Hallow Printer always hear "<exe> --cmd quit" first too. Hallow NAS answers "error busy updating" while it updates or
+// rolls back something on the NAS, Hallow Printer "error busy" while it fixes a printer or scans - Setup then stops and says to wait. Nothing
+// on the NAS changes (its services, the Hallow NAS agent, paired phones, backups); Windows' printers stay as they are and Hallow Printer's
+// saved scans (its ScanFolder, else Pictures\Scans) are never touched. Their settings follow the data tick (NAS: with the trusted fingerprint).
 // Hallow Toolkit installs as admin: Setup only starts its own uninstaller (Windows asks you) or tells you what to do.
 // Developer test overrides (on top of Setup.cs's): HALLOW_SETUP_APPDATA, HALLOW_SETUP_PROGRAMS (Start menu Programs),
 // HALLOW_SETUP_DESKTOP, HALLOW_SETUP_PROGRAMDATA, HALLOW_SETUP_REGROOT (HKCU key the Uninstall / NativeMessagingHosts
@@ -118,6 +122,12 @@ namespace HallowSetup
                     if (File.Exists(f)) dir = Setting(f, "LibraryDir");
                     res.Add(!string.IsNullOrWhiteSpace(dir) ? dir : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Hallow Photos"));
                 }
+                else if (a.Name == "Printer")   // v1.27: the saved scans (its ScanFolder, else Pictures\Scans - what Hallow Printer's Store.cs uses)
+                {
+                    var f = Path.Combine(DataDir(a), "settings.json"); string dir = null;
+                    if (File.Exists(f)) dir = Setting(f, "ScanFolder");
+                    res.Add(!string.IsNullOrWhiteSpace(dir) ? dir : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Scans"));
+                }
                 else if (a.Name == "Keys" || a.Name == "Financials") res.Add(DataDir(a));   // the password vault / the finance vault: Setup never removes them
             }
             catch { return null; }
@@ -149,7 +159,7 @@ namespace HallowSetup
             var kept = KeptFolders(a);
             if (kept == null) return "Couldn't read " + a.Title + "'s settings, so its data stays.";
             var d = DataDir(a);
-            foreach (var k in kept) if (Inside(k, d)) return "Your " + (a.Name == "Vault" ? "backups are" : a.Name == "Capture" ? "captures are" : a.Name == "Photos" ? "photos are" : "clips are") + " inside " + d + ", so it stays.";
+            foreach (var k in kept) if (Inside(k, d)) return "Your " + (a.Name == "Vault" ? "backups are" : a.Name == "Capture" ? "captures are" : a.Name == "Photos" ? "photos are" : a.Name == "Printer" ? "scans are" : "clips are") + " inside " + d + ", so it stays.";
             return null;
         }
         // one line for the dialog about what is never touched (or null)
@@ -183,6 +193,9 @@ namespace HallowSetup
             if (a.Name == "Fonts") return "Fonts you installed with Hallow Fonts stay installed - they're ordinary Windows fonts (remove them in Hallow Fonts first if you want them gone). Setup asks it to quit first - if it's installing or removing fonts right now, Setup stops and asks you to wait. Your favourites and collections stay unless you tick \"Also remove my settings and data\".";
             // v1.25
             if (a.Name == "Photos") return "Your photos and videos are never touched" + (kept != null && kept.Count > 0 ? " (" + kept[0] + ")" : "") + ", nor the copy on your NAS. Phones stop backing up to this PC: Hallow Remote stops taking photos once Hallow Photos is gone. Its index and thumbnails follow \"Also remove my settings and data\" - Hallow Photos builds them again if you reinstall.";
+            // v1.27
+            if (a.Name == "NAS") return "Nothing on your NAS changes: its Hallow services, the Hallow NAS agent, your paired phones and your backups stay as they are. Setup asks Hallow NAS to quit first - if it's updating something on the NAS right now, Setup stops and asks you to wait. Its settings and the NAS's trusted fingerprint stay unless you tick \"Also remove my settings and data\".";
+            if (a.Name == "Printer") return "Your printers stay as they are in Windows, and your saved scans are never touched" + (kept != null && kept.Count > 0 ? " (" + kept[0] + ")" : "") + ". Setup asks Hallow Printer to quit first - if it's fixing a printer or scanning right now, Setup stops and asks you to wait.";
             return null;
         }
         // v1.22: a second data folder in %LOCALAPPDATA% that follows "Also remove my settings and data" (null = none): Hallow Notes' backups
@@ -424,7 +437,7 @@ namespace HallowSetup
                 var ld = LocalDataDir(a);   // v1.22: kept, and said so
                 if (ld != null && Directory.Exists(ld)) notes.Add(LocalDataWords(a) + (a.Name == "Updates" || a.Name == "Fonts" ? " stays in " : " stay in ") + ld + ".");
             }
-            var kn = a.Name == "Vault" ? "Your backups are still there." : a.Name == "Clips" ? "Your clips are still there." : a.Name == "Capture" ? "Your captures are still there." : a.Name == "Keys" ? "Your password vault is still in " + DataDir(a) + "." : a.Name == "Financials" ? "Your encrypted finance vault is still in " + DataDir(a) + "." : a.Name == "Photos" ? "Your photos and videos are still there." : null;
+            var kn = a.Name == "Vault" ? "Your backups are still there." : a.Name == "Clips" ? "Your clips are still there." : a.Name == "Capture" ? "Your captures are still there." : a.Name == "Keys" ? "Your password vault is still in " + DataDir(a) + "." : a.Name == "Financials" ? "Your encrypted finance vault is still in " + DataDir(a) + "." : a.Name == "Photos" ? "Your photos and videos are still there." : a.Name == "Printer" ? "Your printers and saved scans are still there." : a.Name == "NAS" ? "Nothing on your NAS was changed." : null;   // v1.27: Printer, NAS
             if (kn != null) notes.Insert(0, kn);
             return new UninstallResult { Ok = ok, Message = (ok ? a.Title + " is uninstalled." : a.Title + " is partly uninstalled.") + (notes.Count > 0 ? " " + string.Join(" ", notes) : "") };
         }
@@ -447,7 +460,8 @@ namespace HallowSetup
         public static bool QuitAlways(HallowApp a)
         {
             return a != null && (a.Name == "Files" || a.Name == "Net" || a.Name == "Paint" || a.Name == "Notes" || a.Name == "Uninstall"
-                || a.Name == "Doctor" || a.Name == "Updates" || a.Name == "Switch" || a.Name == "Clock" || a.Name == "Fonts");
+                || a.Name == "Doctor" || a.Name == "Updates" || a.Name == "Switch" || a.Name == "Clock" || a.Name == "Fonts"
+                || a.Name == "NAS" || a.Name == "Printer");   // v1.27: both refuse while busy (what their own uninstallers check)
         }
         // v1.22: never force-stopped, not even after you say yes: Hallow Uninstall (a removal must not stop halfway)
         public static bool NeverForced(HallowApp a) { return a != null && a.Name == "Uninstall"; }
@@ -461,13 +475,14 @@ namespace HallowSetup
             if (a == null || reply == null) return false;
             var r = reply.Trim();
             if (a.Name == "Uninstall") return IsBusyReply(r);
-            if (a.Name == "Updates") return r.StartsWith("error busy updating", StringComparison.OrdinalIgnoreCase);
-            if (a.Name == "Doctor" || a.Name == "Fonts") return string.Equals(r, "error busy", StringComparison.OrdinalIgnoreCase) || r.StartsWith("error busy ", StringComparison.OrdinalIgnoreCase);
+            if (a.Name == "Updates" || a.Name == "NAS") return r.StartsWith("error busy updating", StringComparison.OrdinalIgnoreCase);   // v1.27: NAS (an update / rollback on the NAS)
+            if (a.Name == "Doctor" || a.Name == "Fonts" || a.Name == "Printer") return string.Equals(r, "error busy", StringComparison.OrdinalIgnoreCase) || r.StartsWith("error busy ", StringComparison.OrdinalIgnoreCase);
             return false;
         }
         static UninstallResult BusyResult(HallowApp a)
         {
-            var what = a.Name == "Doctor" ? "is copying or analysing crash dumps" : a.Name == "Updates" ? "is installing updates" : a.Name == "Fonts" ? "is installing or removing fonts" : null;   // v1.23
+            var what = a.Name == "Doctor" ? "is copying or analysing crash dumps" : a.Name == "Updates" ? "is installing updates" : a.Name == "Fonts" ? "is installing or removing fonts"
+                : a.Name == "NAS" ? "is updating or rolling back something on your NAS" : a.Name == "Printer" ? "is fixing a printer or scanning" : null;   // v1.23 (v1.27: NAS, Printer)
             if (what != null) return new UninstallResult { Busy = true, Message = a.Title + " " + what + " right now - wait until it has finished, then click Uninstall again. Setup doesn't stop it halfway, so nothing was removed." };
             return new UninstallResult { Busy = true, Message = a.Title + " is removing an app right now - wait until it has finished, then click Uninstall again. Setup never stops it mid-removal, so nothing was removed." };
         }

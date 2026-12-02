@@ -514,7 +514,7 @@ namespace HallowSetup.Tests
             Ok(ph != null && ph.Repo == "Dom428/hallow-photos" && Setup.Find("hallow photos") == ph && Setup.Find("HallowPhotos") == ph, "1.25: Hallow Photos in the catalogue with its repo");
             if (ph == null) return;
             Ok(ph.Icon == "images" && Icons.Get("images") != null, "1.25: icon images, path data in Icons.g.cs");
-            Ok(Setup.Apps.IndexOf(ph) == Setup.Apps.IndexOf(Setup.Find("Fonts")) + 1 && Setup.Apps.IndexOf(ph) + 1 == Setup.Apps.IndexOf(Setup.Find("Toolkit")) && !ph.IsToolkit, "1.25: after Fonts, before Toolkit");
+            Ok(Setup.Apps.IndexOf(ph) == Setup.Apps.IndexOf(Setup.Find("Fonts")) + 1 && Setup.Apps.IndexOf(ph) < Setup.Apps.IndexOf(Setup.Find("Toolkit")) && !ph.IsToolkit, "1.25: after Fonts, before Toolkit");
             Ok(Setup.Section("Photos") == "Home & life", "1.25: in the Home & life section");
             Ok(ph.Desc.Contains("phone") && ph.Desc.Contains("NAS") && ph.Desc.Contains("Hallow Remote"), "1.25: description (phone, NAS, through Hallow Remote)");
             Ok(ph.Exe.EndsWith(Path.Combine("Programs", "Hallow Photos", "HallowPhotos.exe")), "1.25: installed to %LOCALAPPDATA%/Programs/Hallow Photos/HallowPhotos.exe (the release zip's top folder)");
@@ -677,7 +677,121 @@ namespace HallowSetup.Tests
             }
             finally { try { Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(@"Software\" + fake, false); } catch { } }
             Ok(Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\" + fake) == null, "1.26: the made-up Run key is gone again");
-            Ok(Program.Version == "1.26" && typeof(Program).Assembly.GetName().Version.ToString() == "1.26.0.0", "version 1.26 (1.26.0.0)");
+            Ok(Program.Version.CompareTo("1.26") >= 0, "1.26: the version is 1.26 or newer (" + Program.Version + ")");
+        }
+
+        // v1.27: Hallow NAS and Hallow Printer - the catalogue (after Photos, NAS under Home & life, Printer under Everyday), their icons (64 px
+        // frame of each hallow.ico; server / print path data from their Icons.g.cs), Start with Windows (both tray apps: "<exe>" --tray, the
+        // HallowNAS / HallowPrinter value their own uninstallers remove), and the uninstall: "<exe> --cmd quit" first, each one's busy answer
+        // (NAS "error busy updating", Printer "error busy" = wait, nothing removed), Printer's saved scans never touched (its ScanFolder, else
+        // Pictures\Scans), settings only when ticked. Test mode on temp folders only: the apps' exes are never run (CmdReply records the line,
+        // TestCmdReply answers), recycles are only recorded, the registry keys are made-up names under HKCU that don't exist.
+        static void NewApps127(string tmp)
+        {
+            var nas = Setup.Find("NAS"); var prn = Setup.Find("hallow printer");
+            Ok(nas != null && prn != null && nas.Repo == "Dom428/hallow-nas" && prn.Repo == "Dom428/hallow-printer" && Setup.Find("HallowNAS") == nas && Setup.Find("Hallow NAS") == nas && Setup.Find("HallowPrinter") == prn, "1.27: Hallow NAS and Hallow Printer in the catalogue with their repos");
+            if (nas == null || prn == null) return;
+            var two = new[] { nas, prn };
+            Ok(nas.Icon == "server" && prn.Icon == "print" && two.All(a => Icons.Get(a.Icon) != null), "1.27: icons server / print, path data in Icons.g.cs");
+            int iP = Setup.Apps.IndexOf(Setup.Find("Photos"));
+            Ok(Setup.Apps.IndexOf(nas) == iP + 1 && Setup.Apps.IndexOf(prn) == iP + 2 && Setup.Apps.IndexOf(prn) + 1 == Setup.Apps.IndexOf(Setup.Find("Toolkit")) && two.All(a => !a.IsToolkit), "1.27: after Photos, before Toolkit");
+            Ok(Setup.Section("NAS") == "Home & life" && Setup.Section("Printer") == "Everyday", "1.27: NAS under Home & life, Printer under Everyday");
+            Ok(nas.Desc.Contains("NAS") && nas.Desc.Contains("Hallow NAS for Android") && nas.Desc.Contains("asks first") && prn.Desc.Contains("account") && prn.Desc.Contains("ink") && prn.Desc.Contains("scanning"), "1.27: descriptions (NAS: asks first, its phone app; Printer: no account, ink, scanning)");
+            Ok(nas.Exe.EndsWith(@"Programs\Hallow NAS\HallowNAS.exe") && prn.Exe.EndsWith(@"Programs\Hallow Printer\HallowPrinter.exe"), "1.27: installed to %LOCALAPPDATA%\\Programs\\Hallow NAS\\HallowNAS.exe and ...\\Hallow Printer\\HallowPrinter.exe (their installers' folders)");
+            foreach (var a in two)
+            {
+                var n = a.Name.ToLowerInvariant();
+                var pf = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\src\icons\" + n + ".png")); byte[] png = File.Exists(pf) ? File.ReadAllBytes(pf) : null;
+                Ok(png != null && png.Length > 24 && png[0] == 0x89 && png[1] == (byte)'P' && (png[16] << 24 | png[17] << 16 | png[18] << 8 | png[19]) == 64 && (png[20] << 24 | png[21] << 16 | png[22] << 8 | png[23]) == 64, "1.27: src\\icons\\" + n + ".png is there (64 x 64 PNG like the others)");
+                var ico = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\Hallow" + a.Name + @"\src\hallow.ico"));
+                if (File.Exists(ico) && png != null) Ok(IcoFrame(File.ReadAllBytes(ico), 64) != null && IcoFrame(File.ReadAllBytes(ico), 64).SequenceEqual(png), "1.27: " + n + ".png is the 64 px frame of Hallow " + a.Name + "'s own hallow.ico");
+            }
+            Ok(two.All(a => !a.NoTray && a.CanStartWithWindows && !a.OffersStartAtInstall), "1.27: both are tray apps - Start with Windows (--tray) under More; no tick box before installing (only Hallow Updates has that)");
+            Ok(Cli.StartFlag(new[] { "--install", "NAS", "--start-with-windows" }, "NAS") == null && nas.StartAfterInstall && Cli.StartFlag(new[] { "--install", "Printer", "--start-with-windows" }, "printer") == null && prn.StartAfterInstall, "1.27: --install NAS / Printer --start-with-windows is accepted");
+            nas.StartAfterInstall = false; prn.StartAfterInstall = false;
+            Ok(two.All(a => Uninstaller.QuitByCmdFirst(a) && Uninstaller.QuitAlways(a) && Uninstaller.QuitWaitMs(a) == 15000 && !Uninstaller.NeverForced(a) && Uninstaller.LocalDataDir(a) == null), "1.27: both hear \"--cmd quit\" first, always; 15 s wait; not never-forced; no second data folder");
+            Ok(Uninstaller.IsBusyReply(nas, "error busy updating") && !Uninstaller.IsBusyReply(nas, "error busy") && !Uninstaller.IsBusyReply(nas, "ok") && Uninstaller.IsBusyReply(prn, "error busy") && Uninstaller.IsBusyReply(prn, " error busy\r")
+                && !Uninstaller.IsBusyReply(prn, "ok") && !Uninstaller.IsBusyReply(prn, "error busybody") && !Uninstaller.IsBusyReply(Setup.Find("Photos"), "error busy"), "1.27: busy = NAS \"error busy updating\" (what its quit says while it updates the NAS), Printer \"error busy\" (fixing or scanning)");
+
+            var names = new[] { "HALLOW_SETUP_API", "HALLOW_SETUP_LOCAL", "HALLOW_SETUP_RUNKEY", "HALLOW_SETUP_APPDATA", "HALLOW_SETUP_PROGRAMS", "HALLOW_SETUP_DESKTOP", "HALLOW_SETUP_PROGRAMDATA", "HALLOW_SETUP_REGROOT", "HALLOW_SETUP_PIPE" };
+            var keep = names.ToDictionary(n => n, n => Environment.GetEnvironmentVariable(n));
+            var root = Path.Combine(tmp, "apps127"); var lo = Path.Combine(root, "local"); var ad = Path.Combine(root, "appdata"); var sm = Path.Combine(root, "startmenu"); var dt = Path.Combine(root, "desktop"); var pd = Path.Combine(root, "programdata");
+            var scans = Path.Combine(root, "pictures", "Scans");
+            var fake = "HallowSetupTest-" + Guid.NewGuid().ToString("N");   // never created: every registry step finds nothing there
+            try
+            {
+                foreach (var d in new[] { lo, ad, sm, dt, pd, scans }) Directory.CreateDirectory(d);
+                File.WriteAllText(Path.Combine(scans, "Scan 2026-01-02 10.00.pdf"), "made-up scan");
+                var vals = new Dictionary<string, string> { { "HALLOW_SETUP_API", "http://127.0.0.1:9/unused" }, { "HALLOW_SETUP_LOCAL", lo }, { "HALLOW_SETUP_RUNKEY", @"Software\" + fake + @"\Run" }, { "HALLOW_SETUP_APPDATA", ad },
+                    { "HALLOW_SETUP_PROGRAMS", sm }, { "HALLOW_SETUP_DESKTOP", dt }, { "HALLOW_SETUP_PROGRAMDATA", pd }, { "HALLOW_SETUP_REGROOT", @"Software\" + fake }, { "HALLOW_SETUP_PIPE", fake } };
+                foreach (var kv in vals) Environment.SetEnvironmentVariable(kv.Key, kv.Value);
+                Ok(Setup.TestMode && Uninstaller.TestGuard() == null, "1.27: test mode with every place pointing at temp folders / made-up keys");
+                Ok(two.All(a => !a.StartsWithWindows && Uninstaller.DataDir(a) == Path.Combine(ad, "Hallow" + a.Name)), "1.27: no Start with Windows value read (the made-up key); settings in %APPDATA%\\HallowNAS / HallowPrinter");
+                Ok(Uninstaller.PipeName(nas).StartsWith(fake + ".NAS.") && Uninstaller.PipeName(prn).StartsWith(fake + ".Printer."), "1.27: family pipe names NAS / Printer (HallowFamily.<App>.<user>)");
+                var pdata = Uninstaller.DataDir(prn); Directory.CreateDirectory(pdata);
+                Func<string, string> psettings = dir => "{\"Look\":\"follow\",\"ScanFolder\":" + new JavaScriptSerializer().Serialize(dir) + ",\"ScanFormat\":\"pdf\"}";
+                File.WriteAllText(Path.Combine(pdata, "settings.json"), psettings(scans));
+                var kept = Uninstaller.KeptFolders(prn);
+                Ok(kept != null && kept.Count == 1 && kept[0] == scans && Uninstaller.DataBlocked(prn) == null, "1.27: Printer's kept folder is its scans folder (ScanFolder from its settings)");
+                File.WriteAllText(Path.Combine(pdata, "settings.json"), psettings(""));
+                kept = Uninstaller.KeptFolders(prn);
+                Ok(kept != null && kept.Count == 1 && kept[0] == Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Scans"), "1.27: no ScanFolder - the default Pictures\\Scans is kept");
+                Ok(Uninstaller.KeptFolders(nas) != null && Uninstaller.KeptFolders(nas).Count == 0 && Uninstaller.DataBlocked(nas) == null, "1.27: NAS keeps no folder on this PC (nothing of yours is in it); its settings can go when ticked");
+                var nn = Uninstaller.KeptNote(nas); var pn = Uninstaller.KeptNote(prn);
+                Ok(nn != null && nn.Contains("Nothing on your NAS changes") && nn.Contains("agent") && nn.Contains("paired phones") && nn.Contains("quit first") && nn.Contains("wait") && nn.Contains("fingerprint"), "1.27: NAS's note - nothing on the NAS changes (services, agent, phones, backups), quit first, wait while it updates, fingerprint follows the tick");
+                Ok(pn != null && pn.Contains("printers stay") && pn.Contains("never touched") && pn.Contains("Pictures") && pn.Contains("quit first") && pn.Contains("wait"), "1.27: Printer's note - printers stay, scans never touched (and where), quit first, wait while it fixes or scans");
+                Ok(UninstallDialog.DataText(nas).StartsWith(Uninstaller.DataDir(nas)) && UninstallDialog.DataText(nas).Contains("fingerprint") && UninstallDialog.DataText(prn) == Uninstaller.DataDir(prn)
+                    && UninstallDialog.FooterText(nas).Contains("Recycle Bin") && UninstallDialog.FooterText(nas).Contains("fingerprint") && UninstallDialog.FooterText(prn) == "Everything removed goes to the Recycle Bin, so you can get it back.", "1.27: the tick box's line and the footer (NAS names the trusted fingerprint)");
+
+                Func<HallowApp, bool, bool, UninstallResult> run = (a, withData, force) =>
+                {
+                    var prog = Path.Combine(lo, "Programs", a.Title); Directory.CreateDirectory(prog); File.WriteAllText(Path.Combine(prog, "Hallow" + a.Name + ".exe"), "not a real exe");
+                    var data = Uninstaller.DataDir(a); Directory.CreateDirectory(data);
+                    File.WriteAllText(Path.Combine(data, "settings.json"), a == prn ? psettings(scans) : "{\"Host\":\"nas.example\",\"User\":\"made-up\"}");
+                    if (a == nas) File.WriteAllText(Path.Combine(data, "known_hosts"), "nas.example ssh-ed25519 AAAAmadeup");
+                    File.WriteAllText(Path.Combine(sm, a.Title + ".lnk"), "x"); File.WriteAllText(Path.Combine(dt, a.Title + ".lnk"), "x");
+                    lock (Uninstaller.TestLog) Uninstaller.TestLog.Clear();
+                    Uninstaller.RecordRecycle = true;
+                    try { return Uninstaller.Uninstall(a, withData, force, p => { }); } finally { Uninstaller.RecordRecycle = false; }
+                };
+                Func<string> logText = () => string.Join(" | ", Uninstaller.TestLog.Select(l => l.Replace(root, "<tmp>")));
+                foreach (var a in two)
+                {
+                    Uninstaller.TestCmdReply = "ok";
+                    var r = run(a, false, false); var log = Uninstaller.TestLog.ToList(); var prog = Path.Combine(lo, "Programs", a.Title); var data = Uninstaller.DataDir(a);
+                    int iQuit = log.IndexOf("run Hallow" + a.Name + ".exe --cmd quit"), iProg = log.IndexOf("recycle " + prog), iLnk = log.IndexOf("recycle " + Path.Combine(sm, a.Title + ".lnk"));
+                    Ok(iQuit == 0 && iLnk > iQuit && iProg > iQuit && log.Count(l => l.StartsWith("run ")) == 1 && r.Ok && !r.Busy && !r.StillRunning, "1.27: " + a.Name + " - --cmd quit first, then shortcuts and program folder (" + logText() + ")");
+                    Ok(!log.Contains("recycle " + data) && !log.Any(l => l.StartsWith("recycle " + scans)) && r.Message.Contains("Your settings stay in " + data), "1.27: " + a.Name + " - not ticked: settings stay, and it says so (" + r.Message.Replace(root, "<tmp>") + ")");
+                    Ok(a == nas ? r.Message.StartsWith("Hallow NAS is uninstalled. Nothing on your NAS was changed.") : r.Message.StartsWith("Hallow Printer is uninstalled. Your printers and saved scans are still there."), "1.27: " + a.Name + " - the result says what stayed (" + r.Message.Replace(root, "<tmp>") + ")");
+                    r = run(a, true, false); log = Uninstaller.TestLog.ToList();
+                    Ok(r.Ok && log.IndexOf("recycle " + data) > log.IndexOf("recycle " + prog) && !log.Any(l => l.StartsWith("recycle " + scans)) && r.Message.Contains("Settings and data are in the Recycle Bin"), "1.27: " + a.Name + " - ticked: settings to the Recycle Bin after the program folder, never the scans (" + logText() + ")");
+                }
+                // scans inside Hallow Printer's settings folder: that folder stays even when ticked
+                var inner = Path.Combine(pdata, "My scans");
+                File.WriteAllText(Path.Combine(pdata, "settings.json"), psettings(inner));
+                Ok(Uninstaller.DataBlocked(prn) != null && Uninstaller.DataBlocked(prn).Contains("scans are inside"), "1.27: scans inside Printer's settings folder - the box can't be ticked (" + Uninstaller.DataBlocked(prn).Replace(root, "<tmp>") + ")");
+                // busy: NAS "error busy updating", Printer "error busy" - stop after quit, remove nothing, say wait (even with force)
+                foreach (var t in new[] { Tuple.Create(nas, "error busy updating", "on your NAS"), Tuple.Create(prn, "error busy", "fixing a printer or scanning") })
+                    foreach (var force in new[] { false, true })
+                    {
+                        Uninstaller.TestCmdReply = t.Item2;
+                        var rb = run(t.Item1, true, force); var lb = Uninstaller.TestLog.ToList();
+                        Ok(rb.Busy && !rb.Ok && !rb.StillRunning && rb.Message.Contains("wait") && rb.Message.Contains(t.Item3) && rb.Message.Contains("nothing was removed") && lb.Count == 1 && lb[0] == "run Hallow" + t.Item1.Name + ".exe --cmd quit"
+                            && File.Exists(Path.Combine(lo, "Programs", t.Item1.Title, "Hallow" + t.Item1.Name + ".exe")), "1.27: " + t.Item1.Name + " \"" + t.Item2 + "\"" + (force ? " (even with force)" : "") + " - stops after quit, removes nothing, says wait (" + rb.Message + ")");
+                    }
+                // NAS answering a plain "error busy" (not its quit's answer) doesn't stop the uninstall
+                Uninstaller.TestCmdReply = "error busy";
+                var rn = run(nas, false, false);
+                Ok(rn.Ok && !rn.Busy && Uninstaller.TestLog.Contains("recycle " + Path.Combine(lo, "Programs", nas.Title)), "1.27: NAS answering a plain \"error busy\" doesn't stop the uninstall (" + logText() + ")");
+                Uninstaller.TestCmdReply = null;
+                Ok(File.Exists(Path.Combine(scans, "Scan 2026-01-02 10.00.pdf")) && Directory.Exists(Path.Combine(lo, "Programs", prn.Title)) && File.Exists(Path.Combine(Uninstaller.DataDir(nas), "known_hosts")), "1.27: test mode deleted nothing (the made-up scan, program folder and NAS settings still on disk)");
+            }
+            finally
+            {
+                Uninstaller.RecordRecycle = false; Uninstaller.TestCmdReply = null; nas.StartAfterInstall = false; prn.StartAfterInstall = false;
+                foreach (var kv in keep) Environment.SetEnvironmentVariable(kv.Key, kv.Value);
+            }
+            Ok(Program.Version == "1.27" && typeof(Program).Assembly.GetName().Version.ToString() == "1.27.0.0", "version 1.27 (1.27.0.0)");
         }
 
         static void CliTests(string tmp)        {
@@ -689,7 +803,8 @@ namespace HallowSetup.Tests
             NewApps123(tmp);
             NewApps125(tmp);
             NewApps126(tmp);
-            foreach (var n in new[] { "Hub", "Toolkit", "Mixer", "Overlay", "Remote", "Vault", "Clips", "Keys", "Assist", "Guard", "Tasks", "Browser", "VPN", "Torrents", "Financials", "Email", "Home", "Gear", "Capture", "Display", "Find", "Files", "Net", "Paint", "Notes", "Uninstall", "Doctor", "Updates", "Switch", "Clock", "Fonts", "Photos" })
+            NewApps127(tmp);
+            foreach (var n in new[] { "Hub", "Toolkit", "Mixer", "Overlay", "Remote", "Vault", "Clips", "Keys", "Assist", "Guard", "Tasks", "Browser", "VPN", "Torrents", "Financials", "Email", "Home", "Gear", "Capture", "Display", "Find", "Files", "Net", "Paint", "Notes", "Uninstall", "Doctor", "Updates", "Switch", "Clock", "Fonts", "Photos", "NAS", "Printer" })
                 Ok(Setup.Find(n) != null && Setup.Find(n).Repo == "Dom428/hallow-" + n.ToLowerInvariant(), "catalogue: Hallow " + n);
             Ok(Shield.Repo == "Dom428/hallow-shield", "catalogue: Hallow Shield (browser extension)");
             Ok(Setup.FindOther("Places") != null && Setup.FindOther("Places").Kind == "server" && Setup.FindOther("Authenticator") != null && Setup.FindOther("Authenticator").Kind == "phone", "catalogue: Places (NAS) and Authenticator (phone) listed, not installable");

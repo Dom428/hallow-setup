@@ -1,5 +1,5 @@
 ﻿// Hallow Setup - one window to install, update and start-with-Windows the Hallow family:
-// Mixer, Hub, Vault, Overlay, Remote, Clips, Keys, Assist, Guard, Tasks, Browser, VPN, Torrents, Financials, Home, Email, Gear, Capture, Display, Find, Files, Net, Paint, Notes, Uninstall, Doctor, Updates, Switch, Clock, Fonts, Photos and Toolkit. Nothing is downloaded until you click Install or Update.
+// Mixer, Hub, Vault, Overlay, Remote, Clips, Keys, Assist, Guard, Tasks, Browser, VPN, Torrents, Financials, Home, Email, Gear, Capture, Display, Find, Files, Net, Paint, Notes, Uninstall, Doctor, Updates, Switch, Clock, Fonts, Photos, NAS, Printer and Toolkit. Nothing is downloaded until you click Install or Update.
 // v1.3: Uninstall per app (Uninstall.cs, UninstallDialog.cs).
 // v1.4: Hallow Assist in the list.
 // v1.5: Hallow Guard in the list.
@@ -35,6 +35,9 @@
 //       touched; its receive.json always goes so Hallow Remote stops taking photos; settings, index and thumbnails only when ticked.
 // v1.26: Hallow Updates' row offers "Start it in the tray with Windows" before it's installed (off by default; turned on once the
 //       install worked - the same Run value as its own Settings > Tray switch), and --install Updates --start-with-windows does the same.
+// v1.27: Hallow NAS (Home & life) and Hallow Printer (Everyday) in the list - tray apps (Start with Windows --tray). Each hears "--cmd quit"
+//       first when uninstalled; busy (NAS updating the NAS, Printer fixing a printer or scanning) = wait. Nothing on the NAS changes;
+//       Windows' printers and the saved scans stay.
 using System;
 using System.Linq;
 using System.Reflection;
@@ -50,14 +53,14 @@ using System.Windows.Media.Imaging;
 [assembly: AssemblyTitle("Hallow Setup")]
 [assembly: AssemblyProduct("Hallow Setup")]
 [assembly: AssemblyDescription("Install and update the Hallow apps")]
-[assembly: AssemblyVersion("1.26.0.0")]
-[assembly: AssemblyFileVersion("1.26.0.0")]
+[assembly: AssemblyVersion("1.27.0.0")]
+[assembly: AssemblyFileVersion("1.27.0.0")]
 
 namespace HallowSetup
 {
     public static class Program
     {
-        public const string Version = "1.26";
+        public const string Version = "1.27";
         public static string AccentHex = "#F07820";
         static string ThemeXaml;
         // v1.10: Theme.xaml in light or dark with the Hallow accent picked in Hallow Toolkit (if any)
@@ -712,7 +715,7 @@ namespace HallowSetup
                     busy = false; checkBtn.IsEnabled = true; a.Ticked = false; Refresh();
                     if (r.StillRunning)
                     {
-                        if (MessageBox.Show(this, a.Title + " didn't close when asked.\n\nClose it anyway and uninstall? Anything it hasn't saved yet is lost." + (a.Name == "Files" ? "\n\nHallow Files waits for a copy or move to finish before it closes - closing it now can stop one halfway (Windows keeps what was already copied)." : a.Name == "Paint" ? "\n\nHallow Paint puts unsaved pictures in its recovery folder when it quits - closing it now loses the ones it hasn't written yet." : a.Name == "Notes" ? "\n\nHallow Notes backs up unsaved tabs every few seconds - closing it now can lose what you typed since the last backup." : a.Name == "Clock" ? "\n\nHallow Clock saves your alarms, timers and reminders when it quits - closing it now can lose a change from the last moments." : a.Name == "Photos" ? "\n\nHallow Photos can't be asked to quit by another app yet. Closing it is safe for your photos: anything it was still sorting stays in the library's staging folder, and nothing in your library or on your NAS is removed." : ""),"Hallow Setup", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes) RunUninstall(a, withData, true);
+                        if (MessageBox.Show(this, a.Title + " didn't close when asked.\n\nClose it anyway and uninstall? Anything it hasn't saved yet is lost." + (a.Name == "Files" ? "\n\nHallow Files waits for a copy or move to finish before it closes - closing it now can stop one halfway (Windows keeps what was already copied)." : a.Name == "Paint" ? "\n\nHallow Paint puts unsaved pictures in its recovery folder when it quits - closing it now loses the ones it hasn't written yet." : a.Name == "Notes" ? "\n\nHallow Notes backs up unsaved tabs every few seconds - closing it now can lose what you typed since the last backup." : a.Name == "Clock" ? "\n\nHallow Clock saves your alarms, timers and reminders when it quits - closing it now can lose a change from the last moments." : a.Name == "Photos" ? "\n\nHallow Photos can't be asked to quit by another app yet. Closing it is safe for your photos: anything it was still sorting stays in the library's staging folder, and nothing in your library or on your NAS is removed." : a.Name == "NAS" ? "\n\nIf Hallow NAS was changing something on your NAS, closing it now can leave that step half-way - open Hallow NAS again afterwards and use Roll back if a service doesn't come up. Nothing on the NAS is removed." : a.Name == "Printer" ? "\n\nYour printers and saved scans aren't touched. A scan that wasn't saved yet is lost." : ""),"Hallow Setup", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes) RunUninstall(a, withData, true);
                         else Say(a.Title + " is still installed - " + (a.NoTray ? "close its window" : "close it from its tray icon") + ", then click Uninstall again.", true);   // v1.22: windowed apps have no tray icon
                         return;
                     }
@@ -757,6 +760,7 @@ namespace HallowSetup
             // v1.24: the narrowest window (MinWidth) - nothing clips or overlaps
             Snap.Save(this, System.IO.Path.Combine(dir, "main-narrow.png"), MinWidth, 728 - 31, () => { scroll.ScrollToVerticalOffset(0); });
             Snap.Save(this, System.IO.Path.Combine(dir, "main-narrow-end.png"), MinWidth, 728 - 31, () => { scroll.UpdateLayout(); scroll.ScrollToEnd(); });
+            Snap.Save(this, System.IO.Path.Combine(dir, "main-narrow-full.png"), MinWidth, 0);   // v1.27: the whole list at the narrowest width (every row, the middle sections too)
             // v1.24: the More menus (drawn in a plain window - nothing is clicked)
             var inst = Setup.Apps.FirstOrDefault(x => x.Installed && !x.IsToolkit && !x.NoTray);
             var menus = new System.Collections.Generic.List<Tuple<string, ContextMenu>> { Tuple.Create("menu-main", MainMenu()) };

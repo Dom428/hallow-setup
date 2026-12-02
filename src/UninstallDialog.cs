@@ -67,7 +67,8 @@ namespace HallowSetup
             // v1.23: what's in them for the new apps too - Clock's alarms, Fonts' collections, Updates' history, Doctor's dumps and reports
             var what = a.Name == "Notes" ? " - including the backups of your unsaved text" : a.Name == "Uninstall" ? " - including its history and registry backups"
                 : a.Name == "Doctor" ? " - including the copied crash dumps, their analysis reports and symbols" : a.Name == "Updates" ? " - including its history of updates"
-                : a.Name == "Fonts" ? " - including your favourites and collections" : a.Name == "Clock" ? " - including your alarms, timers and reminders" : "";
+                : a.Name == "Fonts" ? " - including your favourites and collections" : a.Name == "Clock" ? " - including your alarms, timers and reminders"
+                : a.Name == "NAS" ? " - including the NAS's trusted fingerprint and the agent's admin key (nothing on the NAS)" : "";   // v1.27
             return (ld == null ? d : d + " and " + ld) + what;
         }
 
@@ -81,6 +82,7 @@ namespace HallowSetup
             else if (a.Name == "Updates") t += " With the box ticked, that includes its history of updates - the apps it updated stay as they are.";
             else if (a.Name == "Clock") t += " With the box ticked, that includes your alarms, timers and reminders.";
             else if (a.Name == "Fonts") t += " With the box ticked, that includes your favourites and collections - the fonts you installed stay installed.";
+            else if (a.Name == "NAS") t += " With the box ticked, that includes the NAS's trusted fingerprint - you'd check and trust it again after a reinstall.";   // v1.27
             return t;
         }
 

@@ -29,6 +29,7 @@ namespace HallowSetup
         // v1.21: Hallow Files too (a windowed file manager - no tray icon, no Start with Windows anywhere)
         // v1.22: Hallow Paint, Hallow Notes and Hallow Uninstall too (windowed apps that start with their window; Hallow Net has a tray and starts with --tray)
         // v1.23: Hallow Doctor and Hallow Fonts too (normal windows, no tray icon); Hallow Updates, Switch and Clock start with "--tray"
+        // v1.27: Hallow NAS and Hallow Printer are tray apps too ("--tray"; their own uninstallers remove the "HallowNAS" / "HallowPrinter" Run value)
         public bool NoTray { get { return Name == "Browser" || Name == "Files" || Name == "Paint" || Name == "Notes" || Name == "Uninstall" || Name == "Doctor" || Name == "Fonts"; } }
         public string Title { get { return "Hallow " + Name; } }
         public string Repo { get { return "Dom428/hallow-" + Name.ToLowerInvariant(); } }
@@ -115,6 +116,8 @@ namespace HallowSetup
             new HallowApp { Name = "Clock",   Icon = "clock",         Desc = "Timers, alarms, a stopwatch and quick reminders that work around your games - never a pop-up over a game" },   // v1.23
             new HallowApp { Name = "Fonts",   Icon = "font",          Desc = "A better font manager: live previews, compare, install fonts just for you (no admin) and clean out duplicates" },   // v1.23
             new HallowApp { Name = "Photos",  Icon = "images",        Desc = "Private photo and video backup from your Android phone to this PC (and on to your NAS) - organised by month, duplicates kept once, no cloud. Phones send through Hallow Remote" },   // v1.25
+            new HallowApp { Name = "NAS",     Icon = "server",        Desc = "Your NAS's health in one window - drives, storage, Docker - and the Hallow services on it updated with a click (asks first, rolls back). Pairs with Hallow NAS for Android" },   // v1.27
+            new HallowApp { Name = "Printer", Icon = "print",         Desc = "Your printers without the maker's app or an account: ink and paper, the print queue, \"Printer offline\" fixed, and scanning to PDF" },   // v1.27
             new HallowApp { Name = "Toolkit", Icon = "bolt",          Desc = "One-click PC tune-up, monitoring, gaming and clean-up tools (installs as admin)" },
         };
 
@@ -129,9 +132,9 @@ namespace HallowSetup
         static readonly Dictionary<string, string> SectionOf = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
             { "Hub", "Gaming" }, { "Overlay", "Gaming" }, { "Clips", "Gaming" }, { "Vault", "Gaming" }, { "Mixer", "Gaming" }, { "Remote", "Gaming" }, { "Gear", "Gaming" },
             { "Browser", "Everyday" }, { "Files", "Everyday" }, { "Find", "Everyday" }, { "Notes", "Everyday" }, { "Paint", "Everyday" }, { "Capture", "Everyday" },
-            { "Switch", "Everyday" }, { "Clock", "Everyday" }, { "Fonts", "Everyday" }, { "Email", "Everyday" }, { "Torrents", "Everyday" },
+            { "Switch", "Everyday" }, { "Clock", "Everyday" }, { "Fonts", "Everyday" }, { "Email", "Everyday" }, { "Torrents", "Everyday" }, { "Printer", "Everyday" },   // v1.27: Printer
             { "Keys", "Privacy & security" }, { "Guard", "Privacy & security" }, { "VPN", "Privacy & security" }, { "Shield", "Privacy & security" },
-            { "Home", "Home & life" }, { "Financials", "Home & life" }, { "Assist", "Home & life" }, { "Photos", "Home & life" },   // v1.25: Photos
+            { "Home", "Home & life" }, { "Financials", "Home & life" }, { "Assist", "Home & life" }, { "Photos", "Home & life" }, { "NAS", "Home & life" },   // v1.25: Photos (v1.27: NAS)
             { "Tasks", "PC care" }, { "Net", "PC care" }, { "Display", "PC care" }, { "Doctor", "PC care" }, { "Updates", "PC care" }, { "Uninstall", "PC care" }, { "Toolkit", "PC care" },
         };
         public static string Section(string name) { string s; return name != null && SectionOf.TryGetValue(name, out s) ? s : "More"; }

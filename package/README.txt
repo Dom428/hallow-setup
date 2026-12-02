@@ -6,7 +6,7 @@ HOW TO USE
 3. Double-click HallowSetup.exe (no admin needed, nothing to install)
 
 WHAT IT DOES
-- Shows every Hallow app (Mixer, Hub, Vault, Overlay, Remote, Clips, Keys, Assist, Guard, Tasks, Browser, VPN, Torrents, Financials, Home, Email, Gear, Capture, Display, Find, Files, Net, Paint, Notes, Uninstall, Doctor, Updates, Switch, Clock, Fonts, Photos, Toolkit) and the Hallow
+- Shows every Hallow app (Mixer, Hub, Vault, Overlay, Remote, Clips, Keys, Assist, Guard, Tasks, Browser, VPN, Torrents, Financials, Home, Email, Gear, Capture, Display, Find, Files, Net, Paint, Notes, Uninstall, Doctor, Updates, Switch, Clock, Fonts, Photos, NAS, Printer, Toolkit) and the Hallow
   Shield browser extension, with the version on your PC and the newest one.
 - Install / Update downloads that app's release from GitHub only when you click, checks it against
   GitHub's SHA-256 checksum, and runs the app's own installer as you (never as admin).
@@ -14,7 +14,7 @@ WHAT IT DOES
 - Open: starts an installed app (Hallow Toolkit opens from its own shortcut - it runs as admin).
 - Start with Windows: the same switch as in each app's own Settings (in the row's ... More menu).
 - Uninstall (in the row's ... More menu): closes the app, removes it, and keeps your settings unless you tick them.
-  Everything goes to the Recycle Bin. Backups, clips, your photo library and your password and finance vaults are never touched.
+  Everything goes to the Recycle Bin. Backups, clips, your photo library, your saved scans and your password and finance vaults are never touched.
 
 HALLOW SHIELD (BROWSER EXTENSION)
 - Install / Update puts Shield's newest release (checked against GitHub's SHA-256) into
@@ -24,6 +24,16 @@ HALLOW SHIELD (BROWSER EXTENSION)
 - Uninstall moves the folder to the Recycle Bin; remove Shield's card in the browser yourself.
 - Shield 1.6 and newer: Setup also registers the Hallow family bridge for your user (no admin), so Hallow Hub and
   Remote can show what Shield blocked - only once you turn on "Share counts with Hallow apps on this PC" in Shield.
+
+WHAT'S NEW IN 1.27
+- Hallow NAS in the list (Home & life): your NAS's health and the Hallow services on it, updated
+  with a click (asks first, rolls back). It pairs with Hallow NAS for Android (Hallow Hub installs it).
+- Hallow Printer in the list (Everyday): ink and paper, the print queue, "Printer offline" fixed and
+  scanning - without the maker's app or an account.
+- Both start in the tray with Windows when you switch that on (the row's ... More menu).
+- Uninstalling either asks it to quit first; if Hallow NAS is updating something on the NAS or
+  Hallow Printer is fixing a printer or scanning, Setup stops and asks you to wait. Nothing on your
+  NAS changes, your printers stay as they are and your saved scans are never touched.
 
 WHAT'S NEW IN 1.26
 - Hallow Updates' row has "Start it in the tray with Windows" before you install it (unticked).
