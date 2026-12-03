@@ -6,7 +6,7 @@ HOW TO USE
 3. Double-click HallowSetup.exe (no admin needed, nothing to install)
 
 WHAT IT DOES
-- Shows every Hallow app (Mixer, Hub, Vault, Overlay, Remote, Clips, Keys, Assist, Guard, Tasks, Browser, VPN, Torrents, Financials, Home, Email, Gear, Capture, Display, Find, Files, Net, Paint, Notes, Uninstall, Doctor, Updates, Switch, Clock, Fonts, Photos, NAS, Printer, Toolkit) and the Hallow
+- Shows every Hallow app (Mixer, Hub, Vault, Overlay, Remote, Clips, Keys, Assist, Guard, Tasks, Browser, VPN, Torrents, Financials, Home, Email, Gear, Capture, Display, Find, Files, Net, Paint, Notes, Uninstall, Doctor, Updates, Switch, Clock, Fonts, Photos, NAS, Printer, Messages, Calculator, Toolkit) and the Hallow
   Shield browser extension, with the version on your PC and the newest one.
 - Install / Update downloads that app's release from GitHub only when you click, checks it against
   GitHub's SHA-256 checksum, and runs the app's own installer as you (never as admin).
@@ -24,6 +24,16 @@ HALLOW SHIELD (BROWSER EXTENSION)
 - Uninstall moves the folder to the Recycle Bin; remove Shield's card in the browser yourself.
 - Shield 1.6 and newer: Setup also registers the Hallow family bridge for your user (no admin), so Hallow Hub and
   Remote can show what Shield blocked - only once you turn on "Share counts with Hallow apps on this PC" in Shield.
+
+WHAT'S NEW IN 1.28
+- Hallow Messages in the list (Home & life): your Android phone's texts, pictures, notifications and
+  calls on this PC. It needs Hallow Remote 1.31 (and Remote for Android 1.8 on the phone).
+- Hallow Calculator in the list (Everyday): an exact calculator that understands "12% of 84" and
+  "5 km in miles", with programmer, date, units, gamer tools and a mini window.
+- Hallow Messages starts in the tray with Windows when you switch that on (the row's ... More menu).
+  Hallow Calculator is a normal window, so it has no Start with Windows.
+- Uninstalling either asks it to quit first; if Hallow Messages is sending a text, Setup stops and
+  asks you to wait. Your texts stay on your phone - Hallow Messages never kept them on this PC.
 
 WHAT'S NEW IN 1.27
 - Hallow NAS in the list (Home & life): your NAS's health and the Hallow services on it, updated

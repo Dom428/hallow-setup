@@ -694,7 +694,7 @@ namespace HallowSetup.Tests
             var two = new[] { nas, prn };
             Ok(nas.Icon == "server" && prn.Icon == "print" && two.All(a => Icons.Get(a.Icon) != null), "1.27: icons server / print, path data in Icons.g.cs");
             int iP = Setup.Apps.IndexOf(Setup.Find("Photos"));
-            Ok(Setup.Apps.IndexOf(nas) == iP + 1 && Setup.Apps.IndexOf(prn) == iP + 2 && Setup.Apps.IndexOf(prn) + 1 == Setup.Apps.IndexOf(Setup.Find("Toolkit")) && two.All(a => !a.IsToolkit), "1.27: after Photos, before Toolkit");
+            Ok(Setup.Apps.IndexOf(nas) == iP + 1 && Setup.Apps.IndexOf(prn) == iP + 2 && Setup.Apps.IndexOf(prn) < Setup.Apps.IndexOf(Setup.Find("Toolkit")) && two.All(a => !a.IsToolkit), "1.27: after Photos, before Toolkit");
             Ok(Setup.Section("NAS") == "Home & life" && Setup.Section("Printer") == "Everyday", "1.27: NAS under Home & life, Printer under Everyday");
             Ok(nas.Desc.Contains("NAS") && nas.Desc.Contains("Hallow NAS for Android") && nas.Desc.Contains("asks first") && prn.Desc.Contains("account") && prn.Desc.Contains("ink") && prn.Desc.Contains("scanning"), "1.27: descriptions (NAS: asks first, its phone app; Printer: no account, ink, scanning)");
             Ok(nas.Exe.EndsWith(@"Programs\Hallow NAS\HallowNAS.exe") && prn.Exe.EndsWith(@"Programs\Hallow Printer\HallowPrinter.exe"), "1.27: installed to %LOCALAPPDATA%\\Programs\\Hallow NAS\\HallowNAS.exe and ...\\Hallow Printer\\HallowPrinter.exe (their installers' folders)");
@@ -791,7 +791,111 @@ namespace HallowSetup.Tests
                 Uninstaller.RecordRecycle = false; Uninstaller.TestCmdReply = null; nas.StartAfterInstall = false; prn.StartAfterInstall = false;
                 foreach (var kv in keep) Environment.SetEnvironmentVariable(kv.Key, kv.Value);
             }
-            Ok(Program.Version == "1.27" && typeof(Program).Assembly.GetName().Version.ToString() == "1.27.0.0", "version 1.27 (1.27.0.0)");
+            Ok(Program.Version.CompareTo("1.27") >= 0, "1.27: the version is 1.27 or newer (" + Program.Version + ")");
+        }
+
+        // v1.28: Hallow Messages and Hallow Calculator - the catalogue (after Printer, Messages under Home & life, Calculator under Everyday),
+        // their icons (64 px frame of each hallow.ico; comment / calculator path data from their Icons.g.cs), Start with Windows (Messages is a
+        // tray app: "<exe>" --tray, the HallowMessages value its own switch writes; Calculator is a window - none), and the uninstall: "<exe>
+        // --cmd quit" first, Messages' busy answer ("error busy" while it sends a text = wait, nothing removed), Calculator always quits, settings
+        // only when ticked. Test mode on temp folders only: the apps' exes are never run (CmdReply records the line, TestCmdReply answers),
+        // recycles are only recorded, the registry keys are made-up names under HKCU that don't exist.
+        static void NewApps128(string tmp)
+        {
+            var msg = Setup.Find("Messages"); var calc = Setup.Find("hallow calculator");
+            Ok(msg != null && calc != null && msg.Repo == "Dom428/hallow-messages" && calc.Repo == "Dom428/hallow-calculator" && Setup.Find("HallowMessages") == msg && Setup.Find("Hallow Messages") == msg && Setup.Find("HallowCalculator") == calc, "1.28: Hallow Messages and Hallow Calculator in the catalogue with their repos");
+            if (msg == null || calc == null) return;
+            var two = new[] { msg, calc };
+            Ok(msg.Icon == "comment" && calc.Icon == "calculator" && two.All(a => Icons.Get(a.Icon) != null), "1.28: icons comment / calculator, path data in Icons.g.cs");
+            int iPr = Setup.Apps.IndexOf(Setup.Find("Printer"));
+            Ok(Setup.Apps.IndexOf(msg) == iPr + 1 && Setup.Apps.IndexOf(calc) == iPr + 2 && Setup.Apps.IndexOf(calc) + 1 == Setup.Apps.IndexOf(Setup.Find("Toolkit")) && two.All(a => !a.IsToolkit), "1.28: after Printer, before Toolkit");
+            Ok(Setup.Section("Messages") == "Home & life" && Setup.Section("Calculator") == "Everyday", "1.28: Messages under Home & life, Calculator under Everyday");
+            Ok(msg.Desc.Contains("texts") && msg.Desc.Contains("calls") && msg.Desc.Contains("Hallow Remote 1.31") && msg.Desc.Contains("Remote for Android 1.8")
+                && calc.Desc.Contains("12% of 84") && calc.Desc.Contains("programmer") && calc.Desc.Contains("units") && calc.Desc.Contains("gamer") && calc.Desc.Contains("mini window"), "1.28: descriptions (Messages: texts, calls, needs Hallow Remote 1.31 / Remote for Android 1.8; Calculator: natural input, programmer, units, gamer tools, mini window)");
+            Ok(msg.Exe.EndsWith(@"Programs\Hallow Messages\HallowMessages.exe") && calc.Exe.EndsWith(@"Programs\Hallow Calculator\HallowCalculator.exe"), "1.28: installed to %LOCALAPPDATA%\\Programs\\Hallow Messages\\HallowMessages.exe and ...\\Hallow Calculator\\HallowCalculator.exe (their installers' folders)");
+            foreach (var a in two)
+            {
+                var n = a.Name.ToLowerInvariant();
+                var pf = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\src\icons\" + n + ".png")); byte[] png = File.Exists(pf) ? File.ReadAllBytes(pf) : null;
+                Ok(png != null && png.Length > 24 && png[0] == 0x89 && png[1] == (byte)'P' && (png[16] << 24 | png[17] << 16 | png[18] << 8 | png[19]) == 64 && (png[20] << 24 | png[21] << 16 | png[22] << 8 | png[23]) == 64, "1.28: src\\icons\\" + n + ".png is there (64 x 64 PNG like the others)");
+                var ico = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\Hallow" + a.Name + @"\src\hallow.ico"));
+                if (File.Exists(ico) && png != null) Ok(IcoFrame(File.ReadAllBytes(ico), 64) != null && IcoFrame(File.ReadAllBytes(ico), 64).SequenceEqual(png), "1.28: " + n + ".png is the 64 px frame of Hallow " + a.Name + "'s own hallow.ico");
+            }
+            Ok(!msg.NoTray && msg.CanStartWithWindows && !msg.OffersStartAtInstall, "1.28: Messages is a tray app - Start with Windows (--tray) under More; no tick box before installing (only Hallow Updates has that)");
+            Ok(calc.NoTray && !calc.CanStartWithWindows && !calc.OffersStartAtInstall, "1.28: Calculator is a window - no Start with Windows (its --tray shows nothing with its defaults)");
+            Ok(Cli.StartFlag(new[] { "--install", "Messages", "--start-with-windows" }, "messages") == null && msg.StartAfterInstall, "1.28: --install Messages --start-with-windows is accepted");
+            var cf = Cli.StartFlag(new[] { "--install", "Calculator", "--start-with-windows" }, "Calculator");
+            Ok(cf != null && cf.Item1 == 2 && !calc.StartAfterInstall, "1.28: --install Calculator --start-with-windows is refused (exit 2) like the other windowed apps");
+            msg.StartAfterInstall = false; calc.StartAfterInstall = false;
+            Ok(two.All(a => Uninstaller.QuitByCmdFirst(a) && Uninstaller.QuitAlways(a) && Uninstaller.QuitWaitMs(a) == 15000 && !Uninstaller.NeverForced(a) && Uninstaller.LocalDataDir(a) == null), "1.28: both hear \"--cmd quit\" first, always; 15 s wait; not never-forced; no second data folder");
+            Ok(Uninstaller.IsBusyReply(msg, "error busy") && Uninstaller.IsBusyReply(msg, " error busy\r") && !Uninstaller.IsBusyReply(msg, "ok") && !Uninstaller.IsBusyReply(msg, "error busybody")
+                && !Uninstaller.IsBusyReply(calc, "error busy") && !Uninstaller.IsBusyReply(calc, "ok"), "1.28: busy = Messages \"error busy\" (what its quit says while a text is being sent); Calculator never says busy to quit");
+
+            var names = new[] { "HALLOW_SETUP_API", "HALLOW_SETUP_LOCAL", "HALLOW_SETUP_RUNKEY", "HALLOW_SETUP_APPDATA", "HALLOW_SETUP_PROGRAMS", "HALLOW_SETUP_DESKTOP", "HALLOW_SETUP_PROGRAMDATA", "HALLOW_SETUP_REGROOT", "HALLOW_SETUP_PIPE" };
+            var keep = names.ToDictionary(n => n, n => Environment.GetEnvironmentVariable(n));
+            var root = Path.Combine(tmp, "apps128"); var lo = Path.Combine(root, "local"); var ad = Path.Combine(root, "appdata"); var sm = Path.Combine(root, "startmenu"); var dt = Path.Combine(root, "desktop"); var pd = Path.Combine(root, "programdata");
+            var fake = "HallowSetupTest-" + Guid.NewGuid().ToString("N");   // never created: every registry step finds nothing there
+            try
+            {
+                foreach (var d in new[] { lo, ad, sm, dt, pd }) Directory.CreateDirectory(d);
+                var vals = new Dictionary<string, string> { { "HALLOW_SETUP_API", "http://127.0.0.1:9/unused" }, { "HALLOW_SETUP_LOCAL", lo }, { "HALLOW_SETUP_RUNKEY", @"Software\" + fake + @"\Run" }, { "HALLOW_SETUP_APPDATA", ad },
+                    { "HALLOW_SETUP_PROGRAMS", sm }, { "HALLOW_SETUP_DESKTOP", dt }, { "HALLOW_SETUP_PROGRAMDATA", pd }, { "HALLOW_SETUP_REGROOT", @"Software\" + fake }, { "HALLOW_SETUP_PIPE", fake } };
+                foreach (var kv in vals) Environment.SetEnvironmentVariable(kv.Key, kv.Value);
+                Ok(Setup.TestMode && Uninstaller.TestGuard() == null, "1.28: test mode with every place pointing at temp folders / made-up keys");
+                Ok(two.All(a => !a.StartsWithWindows && Uninstaller.DataDir(a) == Path.Combine(ad, "Hallow" + a.Name)), "1.28: no Start with Windows value read (the made-up key); settings in %APPDATA%\\HallowMessages / HallowCalculator");
+                Ok(Uninstaller.PipeName(msg).StartsWith(fake + ".Messages.") && Uninstaller.PipeName(calc).StartsWith(fake + ".Calculator."), "1.28: family pipe names Messages / Calculator (HallowFamily.<App>.<user>)");
+                Ok(two.All(a => Uninstaller.KeptFolders(a) != null && Uninstaller.KeptFolders(a).Count == 0 && Uninstaller.DataBlocked(a) == null), "1.28: neither keeps a folder on this PC (Messages never stores your texts here); their settings can go when ticked");
+                var mn = Uninstaller.KeptNote(msg); var cn = Uninstaller.KeptNote(calc);
+                Ok(mn != null && mn.Contains("texts stay on your phone") && mn.Contains("Forget all messages on this PC") && mn.Contains("Hallow Remote") && mn.Contains("quit first") && mn.Contains("sending a text") && mn.Contains("wait") && mn.Contains("pins and read marks"), "1.28: Messages' note - texts stay on the phone, Remote's copy until its Forget, quit first, wait while it sends, pins follow the tick");
+                Ok(cn != null && cn.Contains("quit first") && cn.Contains("hotkey") && cn.Contains(Uninstaller.DataDir(calc)) && cn.Contains("history"), "1.28: Calculator's note - quit first (lets go of its hotkey), settings and history stay unless ticked");
+                Ok(UninstallDialog.DataText(msg).StartsWith(Uninstaller.DataDir(msg)) && UninstallDialog.DataText(msg).Contains("pins and read marks") && UninstallDialog.DataText(msg).Contains("never your texts")
+                    && UninstallDialog.DataText(calc).StartsWith(Uninstaller.DataDir(calc)) && UninstallDialog.DataText(calc).Contains("history tape")
+                    && UninstallDialog.FooterText(msg) == "Everything removed goes to the Recycle Bin, so you can get it back." && UninstallDialog.FooterText(calc).Contains("Recycle Bin") && UninstallDialog.FooterText(calc).Contains("history tape"), "1.28: the tick box's line and the footer (Messages: pins and read marks, never texts; Calculator: history tape)");
+
+                Func<HallowApp, bool, bool, UninstallResult> run = (a, withData, force) =>
+                {
+                    var prog = Path.Combine(lo, "Programs", a.Title); Directory.CreateDirectory(prog); File.WriteAllText(Path.Combine(prog, "Hallow" + a.Name + ".exe"), "not a real exe");
+                    var data = Uninstaller.DataDir(a); Directory.CreateDirectory(data);
+                    File.WriteAllText(Path.Combine(data, "settings.json"), a == msg ? "{\"Look\":\"follow\",\"Notices\":true}" : "{\"Look\":\"follow\",\"KeepHistory\":true}");
+                    File.WriteAllText(Path.Combine(data, a == msg ? "local.json" : "history.json"), a == msg ? "{\"Pinned\":[\"made-up-id\"]}" : "[{\"In\":\"12% of 84\",\"Out\":\"10.08\"}]");
+                    File.WriteAllText(Path.Combine(sm, a.Title + ".lnk"), "x"); File.WriteAllText(Path.Combine(dt, a.Title + ".lnk"), "x");
+                    lock (Uninstaller.TestLog) Uninstaller.TestLog.Clear();
+                    Uninstaller.RecordRecycle = true;
+                    try { return Uninstaller.Uninstall(a, withData, force, p => { }); } finally { Uninstaller.RecordRecycle = false; }
+                };
+                Func<string> logText = () => string.Join(" | ", Uninstaller.TestLog.Select(l => l.Replace(root, "<tmp>")));
+                foreach (var a in two)
+                {
+                    Uninstaller.TestCmdReply = "ok";
+                    var r = run(a, false, false); var log = Uninstaller.TestLog.ToList(); var prog = Path.Combine(lo, "Programs", a.Title); var data = Uninstaller.DataDir(a);
+                    int iQuit = log.IndexOf("run Hallow" + a.Name + ".exe --cmd quit"), iProg = log.IndexOf("recycle " + prog), iLnk = log.IndexOf("recycle " + Path.Combine(sm, a.Title + ".lnk"));
+                    Ok(iQuit == 0 && iLnk > iQuit && iProg > iQuit && log.Count(l => l.StartsWith("run ")) == 1 && r.Ok && !r.Busy && !r.StillRunning, "1.28: " + a.Name + " - --cmd quit first, then shortcuts and program folder (" + logText() + ")");
+                    Ok(!log.Contains("recycle " + data) && r.Message.Contains("Your settings stay in " + data), "1.28: " + a.Name + " - not ticked: settings stay, and it says so (" + r.Message.Replace(root, "<tmp>") + ")");
+                    Ok(a == msg ? r.Message.StartsWith("Hallow Messages is uninstalled. Your texts are still on your phone.") : r.Message.StartsWith("Hallow Calculator is uninstalled."), "1.28: " + a.Name + " - the result says what stayed (" + r.Message.Replace(root, "<tmp>") + ")");
+                    r = run(a, true, false); log = Uninstaller.TestLog.ToList();
+                    Ok(r.Ok && log.IndexOf("recycle " + data) > log.IndexOf("recycle " + prog) && r.Message.Contains("Settings and data are in the Recycle Bin"), "1.28: " + a.Name + " - ticked: settings to the Recycle Bin after the program folder (" + logText() + ")");
+                }
+                // busy: Messages "error busy" (sending a text) - stop after quit, remove nothing, say wait (even with force)
+                foreach (var force in new[] { false, true })
+                {
+                    Uninstaller.TestCmdReply = "error busy";
+                    var rb = run(msg, true, force); var lb = Uninstaller.TestLog.ToList();
+                    Ok(rb.Busy && !rb.Ok && !rb.StillRunning && rb.Message.Contains("wait") && rb.Message.Contains("sending a text") && rb.Message.Contains("nothing was removed") && lb.Count == 1 && lb[0] == "run HallowMessages.exe --cmd quit"
+                        && File.Exists(Path.Combine(lo, "Programs", msg.Title, "HallowMessages.exe")), "1.28: Messages \"error busy\"" + (force ? " (even with force)" : "") + " - stops after quit, removes nothing, says wait (" + rb.Message + ")");
+                }
+                // Calculator answering "error busy" (its quit never does) doesn't stop the uninstall
+                Uninstaller.TestCmdReply = "error busy";
+                var rc = run(calc, false, false);
+                Ok(rc.Ok && !rc.Busy && Uninstaller.TestLog.Contains("recycle " + Path.Combine(lo, "Programs", calc.Title)), "1.28: Calculator answering \"error busy\" doesn't stop the uninstall (" + logText() + ")");
+                Uninstaller.TestCmdReply = null;
+                Ok(Directory.Exists(Path.Combine(lo, "Programs", msg.Title)) && File.Exists(Path.Combine(Uninstaller.DataDir(msg), "local.json")) && File.Exists(Path.Combine(Uninstaller.DataDir(calc), "history.json")), "1.28: test mode deleted nothing (program folders and settings still on disk)");
+            }
+            finally
+            {
+                Uninstaller.RecordRecycle = false; Uninstaller.TestCmdReply = null; msg.StartAfterInstall = false; calc.StartAfterInstall = false;
+                foreach (var kv in keep) Environment.SetEnvironmentVariable(kv.Key, kv.Value);
+            }
+            Ok(Program.Version == "1.28" && typeof(Program).Assembly.GetName().Version.ToString() == "1.28.0.0", "version 1.28 (1.28.0.0)");
         }
 
         static void CliTests(string tmp)        {
@@ -804,7 +908,8 @@ namespace HallowSetup.Tests
             NewApps125(tmp);
             NewApps126(tmp);
             NewApps127(tmp);
-            foreach (var n in new[] { "Hub", "Toolkit", "Mixer", "Overlay", "Remote", "Vault", "Clips", "Keys", "Assist", "Guard", "Tasks", "Browser", "VPN", "Torrents", "Financials", "Email", "Home", "Gear", "Capture", "Display", "Find", "Files", "Net", "Paint", "Notes", "Uninstall", "Doctor", "Updates", "Switch", "Clock", "Fonts", "Photos", "NAS", "Printer" })
+            NewApps128(tmp);
+            foreach (var n in new[] { "Hub", "Toolkit", "Mixer", "Overlay", "Remote", "Vault", "Clips", "Keys", "Assist", "Guard", "Tasks", "Browser", "VPN", "Torrents", "Financials", "Email", "Home", "Gear", "Capture", "Display", "Find", "Files", "Net", "Paint", "Notes", "Uninstall", "Doctor", "Updates", "Switch", "Clock", "Fonts", "Photos", "NAS", "Printer", "Messages", "Calculator" })
                 Ok(Setup.Find(n) != null && Setup.Find(n).Repo == "Dom428/hallow-" + n.ToLowerInvariant(), "catalogue: Hallow " + n);
             Ok(Shield.Repo == "Dom428/hallow-shield", "catalogue: Hallow Shield (browser extension)");
             Ok(Setup.FindOther("Places") != null && Setup.FindOther("Places").Kind == "server" && Setup.FindOther("Authenticator") != null && Setup.FindOther("Authenticator").Kind == "phone", "catalogue: Places (NAS) and Authenticator (phone) listed, not installable");

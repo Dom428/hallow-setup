@@ -21,6 +21,10 @@
 // rolls back something on the NAS, Hallow Printer "error busy" while it fixes a printer or scans - Setup then stops and says to wait. Nothing
 // on the NAS changes (its services, the Hallow NAS agent, paired phones, backups); Windows' printers stay as they are and Hallow Printer's
 // saved scans (its ScanFolder, else Pictures\Scans) are never touched. Their settings follow the data tick (NAS: with the trusted fingerprint).
+// v1.28: Hallow Messages and Hallow Calculator always hear "<exe> --cmd quit" first too. Hallow Messages answers "error busy" while it's
+// sending a text - Setup then stops and says to wait; Hallow Calculator always says ok (its history is saved as you go). Your texts are never
+// on this PC to remove: they stay on your phone, and Hallow Remote's encrypted copy stays until its "Forget all messages on this PC".
+// Their settings (Messages: pins and read marks; Calculator: with the history tape) follow the data tick.
 // Hallow Toolkit installs as admin: Setup only starts its own uninstaller (Windows asks you) or tells you what to do.
 // Developer test overrides (on top of Setup.cs's): HALLOW_SETUP_APPDATA, HALLOW_SETUP_PROGRAMS (Start menu Programs),
 // HALLOW_SETUP_DESKTOP, HALLOW_SETUP_PROGRAMDATA, HALLOW_SETUP_REGROOT (HKCU key the Uninstall / NativeMessagingHosts
@@ -196,6 +200,9 @@ namespace HallowSetup
             // v1.27
             if (a.Name == "NAS") return "Nothing on your NAS changes: its Hallow services, the Hallow NAS agent, your paired phones and your backups stay as they are. Setup asks Hallow NAS to quit first - if it's updating something on the NAS right now, Setup stops and asks you to wait. Its settings and the NAS's trusted fingerprint stay unless you tick \"Also remove my settings and data\".";
             if (a.Name == "Printer") return "Your printers stay as they are in Windows, and your saved scans are never touched" + (kept != null && kept.Count > 0 ? " (" + kept[0] + ")" : "") + ". Setup asks Hallow Printer to quit first - if it's fixing a printer or scanning right now, Setup stops and asks you to wait.";
+            // v1.28
+            if (a.Name == "Messages") return "Your texts stay on your phone - Hallow Messages never keeps them on this PC. Hallow Remote's encrypted copy stays until you use \"Forget all messages on this PC\" in Hallow Remote. Setup asks Hallow Messages to quit first - if it's sending a text right now, Setup stops and asks you to wait. Its pins and read marks stay unless you tick \"Also remove my settings and data\".";
+            if (a.Name == "Calculator") return "Setup asks Hallow Calculator to quit first, so it lets go of its mini-window hotkey if you turned that on (your history is saved as you go). Its settings and history stay in " + DataDir(a) + " unless you tick \"Also remove my settings and data\".";
             return null;
         }
         // v1.22: a second data folder in %LOCALAPPDATA% that follows "Also remove my settings and data" (null = none): Hallow Notes' backups
@@ -437,7 +444,7 @@ namespace HallowSetup
                 var ld = LocalDataDir(a);   // v1.22: kept, and said so
                 if (ld != null && Directory.Exists(ld)) notes.Add(LocalDataWords(a) + (a.Name == "Updates" || a.Name == "Fonts" ? " stays in " : " stay in ") + ld + ".");
             }
-            var kn = a.Name == "Vault" ? "Your backups are still there." : a.Name == "Clips" ? "Your clips are still there." : a.Name == "Capture" ? "Your captures are still there." : a.Name == "Keys" ? "Your password vault is still in " + DataDir(a) + "." : a.Name == "Financials" ? "Your encrypted finance vault is still in " + DataDir(a) + "." : a.Name == "Photos" ? "Your photos and videos are still there." : a.Name == "Printer" ? "Your printers and saved scans are still there." : a.Name == "NAS" ? "Nothing on your NAS was changed." : null;   // v1.27: Printer, NAS
+            var kn = a.Name == "Vault" ? "Your backups are still there." : a.Name == "Clips" ? "Your clips are still there." : a.Name == "Capture" ? "Your captures are still there." : a.Name == "Keys" ? "Your password vault is still in " + DataDir(a) + "." : a.Name == "Financials" ? "Your encrypted finance vault is still in " + DataDir(a) + "." : a.Name == "Photos" ? "Your photos and videos are still there." : a.Name == "Printer" ? "Your printers and saved scans are still there." : a.Name == "NAS" ? "Nothing on your NAS was changed." : a.Name == "Messages" ? "Your texts are still on your phone." : null;   // v1.27: Printer, NAS (v1.28: Messages)
             if (kn != null) notes.Insert(0, kn);
             return new UninstallResult { Ok = ok, Message = (ok ? a.Title + " is uninstalled." : a.Title + " is partly uninstalled.") + (notes.Count > 0 ? " " + string.Join(" ", notes) : "") };
         }
@@ -461,7 +468,8 @@ namespace HallowSetup
         {
             return a != null && (a.Name == "Files" || a.Name == "Net" || a.Name == "Paint" || a.Name == "Notes" || a.Name == "Uninstall"
                 || a.Name == "Doctor" || a.Name == "Updates" || a.Name == "Switch" || a.Name == "Clock" || a.Name == "Fonts"
-                || a.Name == "NAS" || a.Name == "Printer");   // v1.27: both refuse while busy (what their own uninstallers check)
+                || a.Name == "NAS" || a.Name == "Printer"   // v1.27: both refuse while busy (what their own uninstallers check)
+                || a.Name == "Messages" || a.Name == "Calculator");   // v1.28: Messages refuses while it sends a text; Calculator always quits
         }
         // v1.22: never force-stopped, not even after you say yes: Hallow Uninstall (a removal must not stop halfway)
         public static bool NeverForced(HallowApp a) { return a != null && a.Name == "Uninstall"; }
@@ -476,13 +484,14 @@ namespace HallowSetup
             var r = reply.Trim();
             if (a.Name == "Uninstall") return IsBusyReply(r);
             if (a.Name == "Updates" || a.Name == "NAS") return r.StartsWith("error busy updating", StringComparison.OrdinalIgnoreCase);   // v1.27: NAS (an update / rollback on the NAS)
-            if (a.Name == "Doctor" || a.Name == "Fonts" || a.Name == "Printer") return string.Equals(r, "error busy", StringComparison.OrdinalIgnoreCase) || r.StartsWith("error busy ", StringComparison.OrdinalIgnoreCase);
+            if (a.Name == "Doctor" || a.Name == "Fonts" || a.Name == "Printer" || a.Name == "Messages") return string.Equals(r, "error busy", StringComparison.OrdinalIgnoreCase) || r.StartsWith("error busy ", StringComparison.OrdinalIgnoreCase);
             return false;
         }
         static UninstallResult BusyResult(HallowApp a)
         {
             var what = a.Name == "Doctor" ? "is copying or analysing crash dumps" : a.Name == "Updates" ? "is installing updates" : a.Name == "Fonts" ? "is installing or removing fonts"
-                : a.Name == "NAS" ? "is updating or rolling back something on your NAS" : a.Name == "Printer" ? "is fixing a printer or scanning" : null;   // v1.23 (v1.27: NAS, Printer)
+                : a.Name == "NAS" ? "is updating or rolling back something on your NAS" : a.Name == "Printer" ? "is fixing a printer or scanning"
+                : a.Name == "Messages" ? "is sending a text" : null;   // v1.23 (v1.27: NAS, Printer; v1.28: Messages)
             if (what != null) return new UninstallResult { Busy = true, Message = a.Title + " " + what + " right now - wait until it has finished, then click Uninstall again. Setup doesn't stop it halfway, so nothing was removed." };
             return new UninstallResult { Busy = true, Message = a.Title + " is removing an app right now - wait until it has finished, then click Uninstall again. Setup never stops it mid-removal, so nothing was removed." };
         }

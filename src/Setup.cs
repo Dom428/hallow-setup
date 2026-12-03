@@ -30,7 +30,9 @@ namespace HallowSetup
         // v1.22: Hallow Paint, Hallow Notes and Hallow Uninstall too (windowed apps that start with their window; Hallow Net has a tray and starts with --tray)
         // v1.23: Hallow Doctor and Hallow Fonts too (normal windows, no tray icon); Hallow Updates, Switch and Clock start with "--tray"
         // v1.27: Hallow NAS and Hallow Printer are tray apps too ("--tray"; their own uninstallers remove the "HallowNAS" / "HallowPrinter" Run value)
-        public bool NoTray { get { return Name == "Browser" || Name == "Files" || Name == "Paint" || Name == "Notes" || Name == "Uninstall" || Name == "Doctor" || Name == "Fonts"; } }
+        // v1.28: Hallow Messages is a tray app ("--tray", the "HallowMessages" value its own Settings switch writes); Hallow Calculator is a
+        // window - it has no Start with Windows of its own, and "--tray" shows nothing unless its hotkey or close-to-tray is on (both off by default)
+        public bool NoTray { get { return Name == "Browser" || Name == "Files" || Name == "Paint" || Name == "Notes" || Name == "Uninstall" || Name == "Doctor" || Name == "Fonts" || Name == "Calculator"; } }
         public string Title { get { return "Hallow " + Name; } }
         public string Repo { get { return "Dom428/hallow-" + Name.ToLowerInvariant(); } }
         public bool Ticked;   // v1.1: picked for "Install ticked"
@@ -118,6 +120,8 @@ namespace HallowSetup
             new HallowApp { Name = "Photos",  Icon = "images",        Desc = "Private photo and video backup from your Android phone to this PC (and on to your NAS) - organised by month, duplicates kept once, no cloud. Phones send through Hallow Remote" },   // v1.25
             new HallowApp { Name = "NAS",     Icon = "server",        Desc = "Your NAS's health in one window - drives, storage, Docker - and the Hallow services on it updated with a click (asks first, rolls back). Pairs with Hallow NAS for Android" },   // v1.27
             new HallowApp { Name = "Printer", Icon = "print",         Desc = "Your printers without the maker's app or an account: ink and paper, the print queue, \"Printer offline\" fixed, and scanning to PDF" },   // v1.27
+            new HallowApp { Name = "Messages", Icon = "comment",      Desc = "Your Android phone's texts, pictures, notifications and calls on this PC - read, reply, see who's calling. Needs Hallow Remote 1.31 (Remote for Android 1.8 on the phone)" },   // v1.28
+            new HallowApp { Name = "Calculator", Icon = "calculator", Desc = "An exact decimal calculator that understands \"12% of 84\" and \"5 km in miles\": programmer, dates, units, gamer tools (sensitivity, DPI, frame time) and a mini window" },   // v1.28
             new HallowApp { Name = "Toolkit", Icon = "bolt",          Desc = "One-click PC tune-up, monitoring, gaming and clean-up tools (installs as admin)" },
         };
 
@@ -132,9 +136,9 @@ namespace HallowSetup
         static readonly Dictionary<string, string> SectionOf = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
             { "Hub", "Gaming" }, { "Overlay", "Gaming" }, { "Clips", "Gaming" }, { "Vault", "Gaming" }, { "Mixer", "Gaming" }, { "Remote", "Gaming" }, { "Gear", "Gaming" },
             { "Browser", "Everyday" }, { "Files", "Everyday" }, { "Find", "Everyday" }, { "Notes", "Everyday" }, { "Paint", "Everyday" }, { "Capture", "Everyday" },
-            { "Switch", "Everyday" }, { "Clock", "Everyday" }, { "Fonts", "Everyday" }, { "Email", "Everyday" }, { "Torrents", "Everyday" }, { "Printer", "Everyday" },   // v1.27: Printer
+            { "Switch", "Everyday" }, { "Clock", "Everyday" }, { "Fonts", "Everyday" }, { "Email", "Everyday" }, { "Torrents", "Everyday" }, { "Printer", "Everyday" }, { "Calculator", "Everyday" },   // v1.27: Printer (v1.28: Calculator)
             { "Keys", "Privacy & security" }, { "Guard", "Privacy & security" }, { "VPN", "Privacy & security" }, { "Shield", "Privacy & security" },
-            { "Home", "Home & life" }, { "Financials", "Home & life" }, { "Assist", "Home & life" }, { "Photos", "Home & life" }, { "NAS", "Home & life" },   // v1.25: Photos (v1.27: NAS)
+            { "Home", "Home & life" }, { "Financials", "Home & life" }, { "Assist", "Home & life" }, { "Photos", "Home & life" }, { "NAS", "Home & life" }, { "Messages", "Home & life" },   // v1.25: Photos (v1.27: NAS, v1.28: Messages - with Photos, the other app your phone reaches through Hallow Remote)
             { "Tasks", "PC care" }, { "Net", "PC care" }, { "Display", "PC care" }, { "Doctor", "PC care" }, { "Updates", "PC care" }, { "Uninstall", "PC care" }, { "Toolkit", "PC care" },
         };
         public static string Section(string name) { string s; return name != null && SectionOf.TryGetValue(name, out s) ? s : "More"; }
