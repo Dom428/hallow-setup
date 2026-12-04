@@ -30,9 +30,9 @@ namespace HallowSetup
         // v1.22: Hallow Paint, Hallow Notes and Hallow Uninstall too (windowed apps that start with their window; Hallow Net has a tray and starts with --tray)
         // v1.23: Hallow Doctor and Hallow Fonts too (normal windows, no tray icon); Hallow Updates, Switch and Clock start with "--tray"
         // v1.27: Hallow NAS and Hallow Printer are tray apps too ("--tray"; their own uninstallers remove the "HallowNAS" / "HallowPrinter" Run value)
-        // v1.28: Hallow Messages is a tray app ("--tray", the "HallowMessages" value its own Settings switch writes); Hallow Calculator is a
+        // v1.28: Hallow Messages is a tray app ("--tray", the "HallowMessages" value its own Settings switch writes); (until v1.28.1) Hallow Calculator was a
         // window - it has no Start with Windows of its own, and "--tray" shows nothing unless its hotkey or close-to-tray is on (both off by default)
-        public bool NoTray { get { return Name == "Browser" || Name == "Files" || Name == "Paint" || Name == "Notes" || Name == "Uninstall" || Name == "Doctor" || Name == "Fonts" || Name == "Calculator"; } }
+        public bool NoTray { get { return Name == "Browser" || Name == "Files" || Name == "Paint" || Name == "Notes" || Name == "Uninstall" || Name == "Doctor" || Name == "Fonts"; } }   // v1.28.1: Calculator 1.1 has Start with Windows ("--tray", the HallowCalculator value; --tray always shows its tray icon)
         public string Title { get { return "Hallow " + Name; } }
         public string Repo { get { return "Dom428/hallow-" + Name.ToLowerInvariant(); } }
         public bool Ticked;   // v1.1: picked for "Install ticked"

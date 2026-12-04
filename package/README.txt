@@ -25,6 +25,9 @@ HALLOW SHIELD (BROWSER EXTENSION)
 - Shield 1.6 and newer: Setup also registers the Hallow family bridge for your user (no admin), so Hallow Hub and
   Remote can show what Shield blocked - only once you turn on "Share counts with Hallow apps on this PC" in Shield.
 
+WHAT'S NEW IN 1.28.1
+- Hallow Calculator 1.1 has Start with Windows, so Setup offers it too (it starts quietly in the tray).
+
 WHAT'S NEW IN 1.28
 - Hallow Messages in the list (Home & life): your Android phone's texts, pictures, notifications and
   calls on this PC. It needs Hallow Remote 1.31 (and Remote for Android 1.8 on the phone).

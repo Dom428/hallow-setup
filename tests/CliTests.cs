@@ -822,10 +822,10 @@ namespace HallowSetup.Tests
                 if (File.Exists(ico) && png != null) Ok(IcoFrame(File.ReadAllBytes(ico), 64) != null && IcoFrame(File.ReadAllBytes(ico), 64).SequenceEqual(png), "1.28: " + n + ".png is the 64 px frame of Hallow " + a.Name + "'s own hallow.ico");
             }
             Ok(!msg.NoTray && msg.CanStartWithWindows && !msg.OffersStartAtInstall, "1.28: Messages is a tray app - Start with Windows (--tray) under More; no tick box before installing (only Hallow Updates has that)");
-            Ok(calc.NoTray && !calc.CanStartWithWindows && !calc.OffersStartAtInstall, "1.28: Calculator is a window - no Start with Windows (its --tray shows nothing with its defaults)");
+            Ok(!calc.NoTray && calc.CanStartWithWindows && !calc.OffersStartAtInstall, "1.28.1: Calculator 1.1 has Start with Windows (--tray, its tray icon always shows); no tick box before installing");
             Ok(Cli.StartFlag(new[] { "--install", "Messages", "--start-with-windows" }, "messages") == null && msg.StartAfterInstall, "1.28: --install Messages --start-with-windows is accepted");
             var cf = Cli.StartFlag(new[] { "--install", "Calculator", "--start-with-windows" }, "Calculator");
-            Ok(cf != null && cf.Item1 == 2 && !calc.StartAfterInstall, "1.28: --install Calculator --start-with-windows is refused (exit 2) like the other windowed apps");
+            Ok(cf == null && calc.StartAfterInstall, "1.28.1: --install Calculator --start-with-windows is accepted");
             msg.StartAfterInstall = false; calc.StartAfterInstall = false;
             Ok(two.All(a => Uninstaller.QuitByCmdFirst(a) && Uninstaller.QuitAlways(a) && Uninstaller.QuitWaitMs(a) == 15000 && !Uninstaller.NeverForced(a) && Uninstaller.LocalDataDir(a) == null), "1.28: both hear \"--cmd quit\" first, always; 15 s wait; not never-forced; no second data folder");
             Ok(Uninstaller.IsBusyReply(msg, "error busy") && Uninstaller.IsBusyReply(msg, " error busy\r") && !Uninstaller.IsBusyReply(msg, "ok") && !Uninstaller.IsBusyReply(msg, "error busybody")
@@ -895,7 +895,7 @@ namespace HallowSetup.Tests
                 Uninstaller.RecordRecycle = false; Uninstaller.TestCmdReply = null; msg.StartAfterInstall = false; calc.StartAfterInstall = false;
                 foreach (var kv in keep) Environment.SetEnvironmentVariable(kv.Key, kv.Value);
             }
-            Ok(Program.Version == "1.28" && typeof(Program).Assembly.GetName().Version.ToString() == "1.28.0.0", "version 1.28 (1.28.0.0)");
+            Ok(Program.Version == "1.28.1" && typeof(Program).Assembly.GetName().Version.ToString() == "1.28.1.0", "version 1.28.1 (1.28.1.0)");
         }
 
         static void CliTests(string tmp)        {
