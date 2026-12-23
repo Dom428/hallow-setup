@@ -98,10 +98,10 @@ namespace HallowSetup
             new HallowApp { Name = "Hub",     Icon = "gamepad",       Known = "2.43",   Desc = "All your games in one place, with playtime, presets and game sessions" },
             new HallowApp { Name = "Vault",   Icon = "vault",         Known = "1.18",   Desc = "Backs up your game saves when a game closes, before Steam updates it and once a day" },
             new HallowApp { Name = "Overlay", Icon = "display",       Known = "1.27",   Desc = "A see-through stats panel over your games: FPS, temperatures, ping - anti-cheat safe" },
-            new HallowApp { Name = "Remote",  Icon = "mobile-screen", Known = "1.42",   Desc = "Your phone as a remote for the Hallow apps - and the link Photos and Messages use" },
+            new HallowApp { Name = "Remote",  Icon = "mobile-screen", Known = "1.43",   Desc = "Your phone as a remote for the Hallow apps - and the link Photos and Messages use" },
             new HallowApp { Name = "Clips",   Icon = "film",          Known = "1.18",   Desc = "Instant replay: save the last moments of your game as an MP4" },
             new HallowApp { Name = "Keys",    Icon = "key",           Known = "2.33",   Desc = "Your passwords on your PC: an encrypted vault with autofill, 2FA codes and an SSH agent" },
-            new HallowApp { Name = "Assist",  Icon = "hand-holding-heart", Known = "1.15.1", Desc = "Remote help for friends and family through your own relay, only with their OK" },
+            new HallowApp { Name = "Assist",  Icon = "hand-holding-heart", Known = "1.16",   Desc = "Remote help for family through your own relay, with their OK - sound, recording, unattended" },
             new HallowApp { Name = "Guard",   Icon = "shield-halved", Known = "1.13",   Desc = "A friendly safety center on top of Microsoft Defender (not an antivirus of its own)" },
             new HallowApp { Name = "Tasks",   Icon = "gauge-high",    Known = "1.9",    Desc = "A better Task Manager: apps grouped, what's slowing your game, live graphs (no admin)" },
             new HallowApp { Name = "Browser", Icon = "globe",         Known = "1.31",   Desc = "A fast browser for gamers, with Hallow Shield built in and Keys autofill" },
@@ -124,12 +124,12 @@ namespace HallowSetup
             new HallowApp { Name = "Switch",  Icon = "window-restore", Known = "1.5",   Desc = "A better Alt+Tab with live previews and search - Alt+` (Replace Alt+Tab is off by default)" },   // v1.23
             new HallowApp { Name = "Clock",   Icon = "clock",         Known = "1.6",    Desc = "Timers, alarms, a stopwatch, world clocks and a sleep timer that work around your games" },   // v1.23
             new HallowApp { Name = "Fonts",   Icon = "font",          Known = "1.4",    Desc = "A better font manager: previews, compare, sets, install just for you (no admin)" },   // v1.23
-            new HallowApp { Name = "Photos",  Icon = "images",        Known = "1.2",    Desc = "Private photo backup from your phone to this PC and NAS through Hallow Remote - no cloud" },   // v1.25
+            new HallowApp { Name = "Photos",  Icon = "images",        Known = "1.3",    Desc = "Private photo backup from your phone to this PC and NAS through Hallow Remote, hearts too" },   // v1.25
             new HallowApp { Name = "NAS",     Icon = "server",        Known = "1.4",    Desc = "Your NAS's health and its Hallow services updated (asks first) - with Hallow NAS for Android" },   // v1.27
             new HallowApp { Name = "Printer", Icon = "print",         Known = "1.5",    Desc = "Your printers without the maker's app or an account: ink, the queue, scanning to PDF" },   // v1.27
             new HallowApp { Name = "Messages", Icon = "comment",      Known = "1.7",    Desc = "Your phone's texts and calls on this PC - needs Hallow Remote 1.31 (Remote for Android 1.8)" },   // v1.28
             new HallowApp { Name = "Calculator", Icon = "calculator", Known = "1.4",    Desc = "An exact calculator that understands \"12% of 84\": programmer, units, gamer tools, mini window" },   // v1.28
-            new HallowApp { Name = "Toolkit", Icon = "bolt",          Known = "5.21",   Desc = "One-click PC tune-up, monitoring, gaming and clean-up tools (installs as admin)" },
+            new HallowApp { Name = "Toolkit", Icon = "bolt",          Known = "5.22",   Desc = "PC tune-up and clean-up tools, every Hallow app on one tab, find a tool (installs as admin)" },
         };
 
         // v1.18: the family parts that aren't Windows apps - listed (window, --list) so the catalogue is complete, never installed here
