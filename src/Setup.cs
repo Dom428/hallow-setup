@@ -95,18 +95,18 @@ namespace HallowSetup
         // newer, so the list can't fall behind). Shown when GitHub can't be reached; GitHub's own release always wins once it answers.
         public static readonly List<HallowApp> Apps = new List<HallowApp> {
             new HallowApp { Name = "Mixer",   Icon = "sliders",       Known = "3.31",   Desc = "Per-app volume: game, chat, music and media faders, your mic, presets and Hush" },
-            new HallowApp { Name = "Hub",     Icon = "gamepad",       Known = "2.43",   Desc = "All your games in one place, with playtime, presets and game sessions" },
+            new HallowApp { Name = "Hub",     Icon = "gamepad",       Known = "2.44",   Desc = "All your games in one place, with playtime, presets and game sessions" },
             new HallowApp { Name = "Vault",   Icon = "vault",         Known = "1.18",   Desc = "Backs up your game saves when a game closes, before Steam updates it and once a day" },
-            new HallowApp { Name = "Overlay", Icon = "display",       Known = "1.27",   Desc = "A see-through stats panel over your games: FPS, temperatures, ping - anti-cheat safe" },
-            new HallowApp { Name = "Remote",  Icon = "mobile-screen", Known = "1.43",   Desc = "Your phone as a remote for the Hallow apps - and the link Photos and Messages use" },
+            new HallowApp { Name = "Overlay", Icon = "display",       Known = "1.28",   Desc = "A see-through stats panel over your games: FPS, temperatures, ping - anti-cheat safe" },
+            new HallowApp { Name = "Remote",  Icon = "mobile-screen", Known = "1.44",   Desc = "Your phone as a remote for the Hallow apps - and the link Photos and Messages use" },
             new HallowApp { Name = "Clips",   Icon = "film",          Known = "1.18",   Desc = "Instant replay: save the last moments of your game as an MP4" },
             new HallowApp { Name = "Keys",    Icon = "key",           Known = "2.33",   Desc = "Your passwords on your PC: an encrypted vault with autofill, 2FA codes and an SSH agent" },
             new HallowApp { Name = "Assist",  Icon = "hand-holding-heart", Known = "1.16",   Desc = "Remote help for family through your own relay, with their OK - sound, recording, unattended" },
             new HallowApp { Name = "Guard",   Icon = "shield-halved", Known = "1.13",   Desc = "A friendly safety center on top of Microsoft Defender (not an antivirus of its own)" },
             new HallowApp { Name = "Tasks",   Icon = "gauge-high",    Known = "1.9",    Desc = "A better Task Manager: apps grouped, what's slowing your game, live graphs (no admin)" },
-            new HallowApp { Name = "Browser", Icon = "globe",         Known = "1.31",   Desc = "A fast browser for gamers, with Hallow Shield built in and Keys autofill" },
-            new HallowApp { Name = "VPN",     Icon = "globe",         Known = "1.7.2",  Desc = "Your NordVPN account on Windows' own VPN client: game-aware, split tunnel, kill switch" },
-            new HallowApp { Name = "Torrents", Icon = "magnet",       Known = "1.18",   Desc = "A torrent client that only runs over your VPN, with every download scanned" },
+            new HallowApp { Name = "Browser", Icon = "globe",         Known = "1.32",   Desc = "A fast browser for gamers, with Hallow Shield built in and Keys autofill" },
+            new HallowApp { Name = "VPN",     Icon = "globe",         Known = "1.8",  Desc = "Your NordVPN account on Windows' own VPN client: game-aware, split tunnel, kill switch" },
+            new HallowApp { Name = "Torrents", Icon = "magnet",       Known = "1.19",   Desc = "A torrent client that only runs over your VPN, with every download scanned" },
             new HallowApp { Name = "Financials", Icon = "wallet",     Known = "1.5",    Desc = "Private money tracking in an encrypted vault: budgets, bills, statements - never moves money" },
             new HallowApp { Name = "Home",    Icon = "house",         Known = "1.4",    Desc = "Your pet feeder, cameras and lock through your own Home Assistant, with smarter alerts" },
             new HallowApp { Name = "Email",   Icon = "envelope",      Known = "2.3",    Desc = "A private email client: all your accounts in one inbox, trackers and phishing blocked" },
@@ -120,7 +120,7 @@ namespace HallowSetup
             new HallowApp { Name = "Notes",   Icon = "file-lines",    Known = "1.5",    Desc = "A fast text and code editor: tabs, highlighting, find in files, compare" },   // v1.22
             new HallowApp { Name = "Uninstall", Icon = "broom",       Known = "1.5",    Desc = "Removes apps completely, leftovers included, and shows what starts with Windows" },   // v1.22
             new HallowApp { Name = "Doctor",  Icon = "stethoscope",   Known = "1.5",    Desc = "A crash and PC-health checkup in plain words: blue screens explained, stability history" },   // v1.23
-            new HallowApp { Name = "Updates", Icon = "arrows-rotate", Known = "1.3.2",  Desc = "Every app update in one place through Windows' own app installer - never during a game" },   // v1.23
+            new HallowApp { Name = "Updates", Icon = "arrows-rotate", Known = "1.4.1",  Desc = "Every app update in one place through Windows' own app installer - never during a game" },   // v1.23
             new HallowApp { Name = "Switch",  Icon = "window-restore", Known = "1.5",   Desc = "A better Alt+Tab with live previews and search - Alt+` (Replace Alt+Tab is off by default)" },   // v1.23
             new HallowApp { Name = "Clock",   Icon = "clock",         Known = "1.6",    Desc = "Timers, alarms, a stopwatch, world clocks and a sleep timer that work around your games" },   // v1.23
             new HallowApp { Name = "Fonts",   Icon = "font",          Known = "1.4",    Desc = "A better font manager: previews, compare, sets, install just for you (no admin)" },   // v1.23
