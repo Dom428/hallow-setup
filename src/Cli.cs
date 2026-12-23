@@ -9,6 +9,7 @@
 //   v1.26: --start-with-windows (with --install / --update) also turns on the app's Start with Windows (in the tray) once it's
 //        installed - or straight away when it's already up to date. Exit 2 for an app that has none (windowed apps, Toolkit).
 //        --list --json items get "canStartWithWindows" and "startsWithWindows".
+//   v1.29: --list --json app and Shield items get "known": the newest version this Setup was made with ("latest" stays GitHub's answer).
 // Downloads are exactly the window's: the family's own GitHub releases only, checked against GitHub's SHA-256.
 // Output goes to stdout (when a parent reads it, or the console it was started from) and, with --out, to that file (UTF-8).
 using System;
@@ -119,12 +120,12 @@ namespace HallowSetup
                 items.Add(new Dictionary<string, object> { { "name", a.Name }, { "title", a.Title }, { "kind", a.IsToolkit ? "toolkit" : "app" }, { "installable", true }, { "repo", a.Repo },
                     { "installed", a.Installed }, { "version", iv == null ? null : Setup.Show(iv) }, { "latest", a.Latest == null ? null : Setup.Show(a.Latest) },
                     { "updateAvailable", a.UpdateAvailable }, { "running", a.Installed && a.Running }, { "needsAdmin", a.IsToolkit },
-                    { "canStartWithWindows", a.CanStartWithWindows }, { "startsWithWindows", a.CanStartWithWindows && a.Installed && a.StartsWithWindows } });   // v1.26
+                    { "canStartWithWindows", a.CanStartWithWindows }, { "startsWithWindows", a.CanStartWithWindows && a.Installed && a.StartsWithWindows }, { "known", a.Known } });   // v1.26 (v1.29: known)
             }
             var sv = Shield.InstalledVersion("chrome");
             items.Add(new Dictionary<string, object> { { "name", "Shield" }, { "title", "Hallow Shield" }, { "kind", "extension" }, { "installable", true }, { "repo", Shield.Repo },
                 { "installed", Shield.Installed("chrome") }, { "version", sv == null ? null : Setup.Show(sv) }, { "latest", Shield.Latest == null ? null : Setup.Show(Shield.Latest) },
-                { "updateAvailable", Shield.UpdateAvailable("chrome") }, { "running", false }, { "needsAdmin", false } });
+                { "updateAvailable", Shield.UpdateAvailable("chrome") }, { "running", false }, { "needsAdmin", false }, { "known", Shield.Known } });
             foreach (var o in Setup.Others)
                 items.Add(new Dictionary<string, object> { { "name", o.Name }, { "title", o.Title }, { "kind", o.Kind }, { "installable", false }, { "repo", o.Repo },
                     { "installed", false }, { "version", null }, { "latest", o.Latest == null ? null : Setup.Show(o.Latest) }, { "updateAvailable", false }, { "running", false }, { "needsAdmin", false }, { "note", o.Desc } });

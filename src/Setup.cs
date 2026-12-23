@@ -56,6 +56,11 @@ namespace HallowSetup
             }
         }
         public Version Latest;          // from GitHub (null until checked)
+        // v1.29: the newest version this Setup was made with (Setup.Apps); used only while GitHub hasn't answered
+        public string Known;
+        public Version KnownVersion { get { return Setup.Ver(Known); } }
+        public Version NewestKnown { get { return Latest ?? KnownVersion; } }
+        public bool KnownNewer { get { var v = InstalledVersion; var k = KnownVersion; return Latest == null && v != null && k != null && k > v; } }
         public bool Running { get { return !IsToolkit && Uninstaller.Processes(this).Length > 0; } }   // v1.3: only copies running from the installed exe
         public bool UpdateAvailable { get { var v = InstalledVersion; return v != null && Latest != null && Latest > v; } }
 
@@ -86,49 +91,51 @@ namespace HallowSetup
 
     public static class Setup
     {
+        // v1.29: Known = the newest version of each app this Setup was made with, read from its repo (the tests fail when a repo on this PC is
+        // newer, so the list can't fall behind). Shown when GitHub can't be reached; GitHub's own release always wins once it answers.
         public static readonly List<HallowApp> Apps = new List<HallowApp> {
-            new HallowApp { Name = "Mixer",   Icon = "sliders",       Desc = "Per-app volume mixer: game, chat, music and media faders" },
-            new HallowApp { Name = "Hub",     Icon = "gamepad",       Desc = "All your games in one place, with playtime, presets and game sessions" },
-            new HallowApp { Name = "Vault",   Icon = "vault",         Desc = "Backs up your game saves when a game closes and once a day" },
-            new HallowApp { Name = "Overlay", Icon = "display",       Desc = "See-through stats panel over your games, anti-cheat safe" },
-            new HallowApp { Name = "Remote",  Icon = "mobile-screen", Desc = "Your phone as a remote for the Hallow apps" },
-            new HallowApp { Name = "Clips",   Icon = "film",          Desc = "Instant replay: save the last moments of your game" },
-            new HallowApp { Name = "Keys",    Icon = "key",           Desc = "Your passwords, on your PC: an encrypted vault with browser autofill" },
-            new HallowApp { Name = "Assist",  Icon = "hand-holding-heart", Desc = "Remote help for friends and family through your own relay, with their OK" },
-            new HallowApp { Name = "Guard",   Icon = "shield-halved", Desc = "A friendly safety center on top of Windows' built-in protection (not an antivirus of its own)" },
-            new HallowApp { Name = "Tasks",   Icon = "gauge-high",    Desc = "A better Task Manager: apps grouped like Task Manager, what's slowing your game and live graphs (no admin)" },
-            new HallowApp { Name = "Browser", Icon = "globe",         Desc = "A fast browser for gamers: Hallow Shield built in, Keys autofill, game mode (never makes itself your default browser)" },
-            new HallowApp { Name = "VPN",     Icon = "globe",         Desc = "Your VPN account on Windows' own VPN client: game-aware, split tunnel, optional kill switch (no drivers)" },
-            new HallowApp { Name = "Torrents", Icon = "magnet",       Desc = "A game-aware torrent client that only runs over your VPN: every connection locked to it, every download scanned" },
-            new HallowApp { Name = "Financials", Icon = "wallet",     Desc = "Private personal finance in an encrypted vault: import bank statements, budgets, subscriptions, bill reminders (never moves money)" },
-            new HallowApp { Name = "Home",    Icon = "house",         Desc = "Your pets' feeder and fountain, cameras and lock through your own smart-home hub: smarter alerts, Feed now with a confirm" },
-            new HallowApp { Name = "Email",   Icon = "envelope",      Desc = "A private email client: one inbox for all your accounts, trackers and phishing blocked, a private spam filter" },
-            new HallowApp { Name = "Gear",    Icon = "battery-three-quarters", Desc = "Battery, charging and wired / wireless for your Logitech gear and Bluetooth devices - read-only" },
-            new HallowApp { Name = "Capture", Icon = "camera",        Desc = "Screenshots with an editor, OCR and a private, encrypted clipboard history (never synced)" },   // v1.19
-            new HallowApp { Name = "Display", Icon = "display",       Desc = "Brightness for every monitor, per-game resolution / refresh / HDR, window layouts per monitor setup, night mode" },   // v1.19
-            new HallowApp { Name = "Find",    Icon = "magnifying-glass", Desc = "Instant search: every file on your drives as you type, apps, sums and units, the web, Windows settings - no admin, nothing leaves the PC" },   // v1.20
-            new HallowApp { Name = "Files",   Icon = "folder-open",   Desc = "A faster file manager: tabs, dual pane, the real right-click menu, previews, folder sizes, bulk rename - copies through Windows' own copy engine" },   // v1.21
-            new HallowApp { Name = "Net",     Icon = "gauge-high",    Desc = "What your connection is really doing: speeds per adapter, apps online, ping / jitter / loss to the game's server, and a one-click Wi-Fi vs internet vs game check - no admin" },   // v1.22
-            new HallowApp { Name = "Paint",   Icon = "tool-brush",    Desc = "A better Paint: layers, real brushes, selections, adjustments and quick edits - it never changes which app opens your pictures" },   // v1.22
-            new HallowApp { Name = "Notes",   Icon = "file-lines",    Desc = "A fast text and code editor: tabs, highlighting for many languages, find in files, compare, and unsaved tabs kept between sessions" },   // v1.22
-            new HallowApp { Name = "Uninstall", Icon = "broom",       Desc = "Removes apps completely, leftovers included - finds drivers, services and folders Windows forgot" },   // v1.22
-            new HallowApp { Name = "Doctor",  Icon = "stethoscope",   Desc = "A crash and PC-health checkup in plain words - blue screens explained, dumps analysed, patterns found" },   // v1.23
-            new HallowApp { Name = "Updates", Icon = "arrows-rotate", Desc = "Every app update in one place with Windows' own app installer - Store apps too, never during a game, nothing installed until you pick it" },   // v1.23
-            new HallowApp { Name = "Switch",  Icon = "window-restore", Desc = "A better Alt+Tab: live thumbnails of every window, type to search, most recently used first - Alt+` (the key under Esc). Replace Alt+Tab is off by default (in its Settings)" },   // v1.23
-            new HallowApp { Name = "Clock",   Icon = "clock",         Desc = "Timers, alarms, a stopwatch and quick reminders that work around your games - never a pop-up over a game" },   // v1.23
-            new HallowApp { Name = "Fonts",   Icon = "font",          Desc = "A better font manager: live previews, compare, install fonts just for you (no admin) and clean out duplicates" },   // v1.23
-            new HallowApp { Name = "Photos",  Icon = "images",        Desc = "Private photo and video backup from your Android phone to this PC (and on to your NAS) - organised by month, duplicates kept once, no cloud. Phones send through Hallow Remote" },   // v1.25
-            new HallowApp { Name = "NAS",     Icon = "server",        Desc = "Your NAS's health in one window - drives, storage, Docker - and the Hallow services on it updated with a click (asks first, rolls back). Pairs with Hallow NAS for Android" },   // v1.27
-            new HallowApp { Name = "Printer", Icon = "print",         Desc = "Your printers without the maker's app or an account: ink and paper, the print queue, \"Printer offline\" fixed, and scanning to PDF" },   // v1.27
-            new HallowApp { Name = "Messages", Icon = "comment",      Desc = "Your Android phone's texts, pictures, notifications and calls on this PC - read, reply, see who's calling. Needs Hallow Remote 1.31 (Remote for Android 1.8 on the phone)" },   // v1.28
-            new HallowApp { Name = "Calculator", Icon = "calculator", Desc = "An exact decimal calculator that understands \"12% of 84\" and \"5 km in miles\": programmer, dates, units, gamer tools (sensitivity, DPI, frame time) and a mini window" },   // v1.28
-            new HallowApp { Name = "Toolkit", Icon = "bolt",          Desc = "One-click PC tune-up, monitoring, gaming and clean-up tools (installs as admin)" },
+            new HallowApp { Name = "Mixer",   Icon = "sliders",       Known = "3.31",   Desc = "Per-app volume: game, chat, music and media faders, your mic, presets and Hush" },
+            new HallowApp { Name = "Hub",     Icon = "gamepad",       Known = "2.43",   Desc = "All your games in one place, with playtime, presets and game sessions" },
+            new HallowApp { Name = "Vault",   Icon = "vault",         Known = "1.18",   Desc = "Backs up your game saves when a game closes, before Steam updates it and once a day" },
+            new HallowApp { Name = "Overlay", Icon = "display",       Known = "1.27",   Desc = "A see-through stats panel over your games: FPS, temperatures, ping - anti-cheat safe" },
+            new HallowApp { Name = "Remote",  Icon = "mobile-screen", Known = "1.42",   Desc = "Your phone as a remote for the Hallow apps - and the link Photos and Messages use" },
+            new HallowApp { Name = "Clips",   Icon = "film",          Known = "1.18",   Desc = "Instant replay: save the last moments of your game as an MP4" },
+            new HallowApp { Name = "Keys",    Icon = "key",           Known = "2.33",   Desc = "Your passwords on your PC: an encrypted vault with autofill, 2FA codes and an SSH agent" },
+            new HallowApp { Name = "Assist",  Icon = "hand-holding-heart", Known = "1.15.1", Desc = "Remote help for friends and family through your own relay, only with their OK" },
+            new HallowApp { Name = "Guard",   Icon = "shield-halved", Known = "1.13",   Desc = "A friendly safety center on top of Microsoft Defender (not an antivirus of its own)" },
+            new HallowApp { Name = "Tasks",   Icon = "gauge-high",    Known = "1.9",    Desc = "A better Task Manager: apps grouped, what's slowing your game, live graphs (no admin)" },
+            new HallowApp { Name = "Browser", Icon = "globe",         Known = "1.31",   Desc = "A fast browser for gamers, with Hallow Shield built in and Keys autofill" },
+            new HallowApp { Name = "VPN",     Icon = "globe",         Known = "1.7.2",  Desc = "Your NordVPN account on Windows' own VPN client: game-aware, split tunnel, kill switch" },
+            new HallowApp { Name = "Torrents", Icon = "magnet",       Known = "1.18",   Desc = "A torrent client that only runs over your VPN, with every download scanned" },
+            new HallowApp { Name = "Financials", Icon = "wallet",     Known = "1.5",    Desc = "Private money tracking in an encrypted vault: budgets, bills, statements - never moves money" },
+            new HallowApp { Name = "Home",    Icon = "house",         Known = "1.4",    Desc = "Your pet feeder, cameras and lock through your own Home Assistant, with smarter alerts" },
+            new HallowApp { Name = "Email",   Icon = "envelope",      Known = "2.3",    Desc = "A private email client: all your accounts in one inbox, trackers and phishing blocked" },
+            new HallowApp { Name = "Gear",    Icon = "battery-three-quarters", Known = "1.6", Desc = "Battery and charging for your Logitech and Bluetooth gear, with time left" },
+            new HallowApp { Name = "Capture", Icon = "camera",        Known = "1.6",    Desc = "Screenshots and screen recordings with an editor, OCR and a private clipboard history" },   // v1.19
+            new HallowApp { Name = "Display", Icon = "display",       Known = "1.7",    Desc = "Brightness for every monitor, per-game resolution / refresh / HDR, layouts, night mode" },   // v1.19
+            new HallowApp { Name = "Find",    Icon = "magnifying-glass", Known = "1.6", Desc = "Instant search for every file, app and setting as you type - nothing leaves the PC" },   // v1.20
+            new HallowApp { Name = "Files",   Icon = "folder-open",   Known = "1.11",   Desc = "A faster file manager: tabs, dual pane, previews, folder sizes and search inside files" },   // v1.21
+            new HallowApp { Name = "Net",     Icon = "gauge-high",    Known = "1.5",    Desc = "Apps online, ping to the game's server and a Wi-Fi vs internet check - no admin" },   // v1.22
+            new HallowApp { Name = "Paint",   Icon = "tool-brush",    Known = "1.5",    Desc = "A better Paint: layers, real brushes, text and adjustments" },   // v1.22
+            new HallowApp { Name = "Notes",   Icon = "file-lines",    Known = "1.5",    Desc = "A fast text and code editor: tabs, highlighting, find in files, compare" },   // v1.22
+            new HallowApp { Name = "Uninstall", Icon = "broom",       Known = "1.5",    Desc = "Removes apps completely, leftovers included, and shows what starts with Windows" },   // v1.22
+            new HallowApp { Name = "Doctor",  Icon = "stethoscope",   Known = "1.5",    Desc = "A crash and PC-health checkup in plain words: blue screens explained, stability history" },   // v1.23
+            new HallowApp { Name = "Updates", Icon = "arrows-rotate", Known = "1.3.2",  Desc = "Every app update in one place through Windows' own app installer - never during a game" },   // v1.23
+            new HallowApp { Name = "Switch",  Icon = "window-restore", Known = "1.5",   Desc = "A better Alt+Tab with live previews and search - Alt+` (Replace Alt+Tab is off by default)" },   // v1.23
+            new HallowApp { Name = "Clock",   Icon = "clock",         Known = "1.6",    Desc = "Timers, alarms, a stopwatch, world clocks and a sleep timer that work around your games" },   // v1.23
+            new HallowApp { Name = "Fonts",   Icon = "font",          Known = "1.4",    Desc = "A better font manager: previews, compare, sets, install just for you (no admin)" },   // v1.23
+            new HallowApp { Name = "Photos",  Icon = "images",        Known = "1.2",    Desc = "Private photo backup from your phone to this PC and NAS through Hallow Remote - no cloud" },   // v1.25
+            new HallowApp { Name = "NAS",     Icon = "server",        Known = "1.4",    Desc = "Your NAS's health and its Hallow services updated (asks first) - with Hallow NAS for Android" },   // v1.27
+            new HallowApp { Name = "Printer", Icon = "print",         Known = "1.5",    Desc = "Your printers without the maker's app or an account: ink, the queue, scanning to PDF" },   // v1.27
+            new HallowApp { Name = "Messages", Icon = "comment",      Known = "1.7",    Desc = "Your phone's texts and calls on this PC - needs Hallow Remote 1.31 (Remote for Android 1.8)" },   // v1.28
+            new HallowApp { Name = "Calculator", Icon = "calculator", Known = "1.4",    Desc = "An exact calculator that understands \"12% of 84\": programmer, units, gamer tools, mini window" },   // v1.28
+            new HallowApp { Name = "Toolkit", Icon = "bolt",          Known = "5.21",   Desc = "One-click PC tune-up, monitoring, gaming and clean-up tools (installs as admin)" },
         };
 
         // v1.18: the family parts that aren't Windows apps - listed (window, --list) so the catalogue is complete, never installed here
         public static readonly List<FamilyPart> Others = new List<FamilyPart> {
-            new FamilyPart { Name = "Places", Icon = "location-dot", Kind = "server", Desc = "Private family location sharing on your own server, with a location app on the phones. It runs on your NAS - see its NAS-DEPLOY.md." },
-            new FamilyPart { Name = "Authenticator", Icon = "lock", Kind = "phone", Desc = "Your 2FA codes on your phone: an installable web app that Hallow Remote 1.19+ delivers to your phone (Home > Authenticator)." },
+            new FamilyPart { Name = "Places", Icon = "location-dot", Kind = "server", Desc = "Private family location sharing on your own server (on your NAS - see its NAS-DEPLOY.md), with a phone app." },
+            new FamilyPart { Name = "Authenticator", Icon = "lock", Kind = "phone", Desc = "Your 2FA codes on your phone: a web app Hallow Remote 1.19+ puts on it (Home > Authenticator)." },
         };
         // v1.24: the window shows the catalogue in sections (only the window - Apps keeps its order for installs and --list).
         // Hallow Shield goes in "Privacy & security"; an app missing here shows under "More".
@@ -301,16 +308,66 @@ namespace HallowSetup
         }
         static bool Succeeded0(string msg) { return msg != null && (msg.EndsWith(" is installed.") || msg.Contains("installer is running") || msg.Contains("'s installer is running") || msg.Contains("test run")); }
         // ---- v1.1: install several apps one after another (Toolkit last, since it asks for admin). One line per app.
-        public static List<string> InstallMany(IEnumerable<HallowApp> apps, Action<string> progress)
+        public static List<string> InstallMany(IEnumerable<HallowApp> apps, Action<string> progress) { return InstallMany(apps, false, progress); }
+        // v1.29: with Hallow Shield ticked too: its Chrome / Edge / Brave copy goes first (quick, no admin), Toolkit stays last
+        public static List<string> InstallMany(IEnumerable<HallowApp> apps, bool shield, Action<string> progress)
         {
-            var res = new List<string>();
-            foreach (var a in apps.OrderBy(x => x.IsToolkit ? 1 : 0).ToList())
+            var res = new List<string>(); var list = apps.OrderBy(x => x.IsToolkit ? 1 : 0).ToList(); int total = list.Count + (shield ? 1 : 0);
+            if (shield)
             {
-                progress("Installing " + a.Title + " (" + (res.Count + 1) + " of " + apps.Count() + ")...");
+                progress("Installing " + Shield.Title + " (1 of " + total + ")...");
+                string r; try { r = Shield.Install("chrome", progress); } catch (Exception e) { r = Shield.Title + ": install failed - " + e.Message; }
+                res.Add(r);
+            }
+            foreach (var a in list)
+            {
+                progress("Installing " + a.Title + " (" + (res.Count + 1) + " of " + total + ")...");
                 string r; try { r = InstallAndStart(a, progress); } catch (Exception e) { r = a.Title + ": install failed - " + e.Message; }
                 res.Add(r);
             }
             return res;
+        }
+        // v1.29: the order Install ticked goes in (names): Shield first when ticked, the apps as listed, Toolkit last
+        public static List<string> TickedOrder(IEnumerable<HallowApp> apps, bool shield)
+        {
+            var r = new List<string>(); if (shield) r.Add("Shield");
+            r.AddRange(apps.OrderBy(x => x.IsToolkit ? 1 : 0).Select(x => x.Name)); return r;
+        }
+        // v1.29: tick every app with an update for Install ticked - and Hallow Shield when its Chrome copy has one. Returns what's newly
+        // out ("Hallow Shield 1.10"), each named once per version. onlyNew (the check every few hours): only newly found updates are
+        // ticked, so one you unticked stays unticked until a newer version comes out.
+        public static readonly HashSet<string> Noticed = new HashSet<string>();
+        public static List<string> TickUpdates(bool onlyNew)
+        {
+            var r = new List<string>();
+            foreach (var a in Apps.Where(x => x.UpdateAvailable))
+            {
+                var key = a.Title + " " + Show(a.Latest); bool isNew = Noticed.Add(key);
+                if (isNew) r.Add(key);
+                if (isNew || !onlyNew) a.Ticked = true;
+            }
+            if (Shield.UpdateAvailable("chrome"))
+            {
+                var key = Shield.Title + " " + Show(Shield.Latest); bool isNew = Noticed.Add(key);
+                if (isNew) r.Add(key);
+                if (isNew || !onlyNew) Shield.Ticked = true;
+            }
+            return r;
+        }
+        // v1.29: while the window stays open, GitHub is asked again every 6 hours (nothing is downloaded); a clock set back counts as due
+        public static readonly TimeSpan RecheckEvery = TimeSpan.FromHours(6);
+        public static string NewlyOutText(List<string> found)
+        {
+            if (found == null || found.Count == 0) return "";
+            return "New: " + string.Join(", ", found) + (found.Count == 1 ? " is" : " are") + " out - ticked for Install ticked.";
+        }
+        public static bool RecheckDue(DateTime last, DateTime now) { return now < last || now - last >= RecheckEvery; }
+        // v1.29: when GitHub can't be reached - how many installed apps (and Shield) are older than the versions this Setup knows
+        public static List<string> OlderThanKnown()
+        {
+            var r = Apps.Where(x => x.KnownNewer).Select(x => x.Title + " " + x.Known).ToList();
+            if (Shield.KnownNewer) r.Add(Shield.Title + " " + Shield.Known);
+            return r;
         }
 
         // ---- v1.1: Hallow Setup updates itself (same checks: GitHub's SHA-256 must match). The new exe replaces this one

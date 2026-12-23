@@ -25,6 +25,13 @@ HALLOW SHIELD (BROWSER EXTENSION)
 - Shield 1.6 and newer: Setup also registers the Hallow family bridge for your user (no admin), so Hallow Hub and
   Remote can show what Shield blocked - only once you turn on "Share counts with Hallow apps on this PC" in Shield.
 
+WHAT'S NEW IN 1.29
+- The app list is up to date with every Hallow app's newest version, with shorter descriptions.
+- When GitHub can't be reached, Setup shows the versions it knows of and which of yours are older.
+- Hallow Shield can be ticked for Install ticked, and is ticked by itself when an update is out.
+- While the window stays open, Setup checks GitHub again every 6 hours (nothing is downloaded) and
+  names anything new at the bottom of the window.
+
 WHAT'S NEW IN 1.28.1
 - Hallow Calculator 1.1 has Start with Windows, so Setup offers it too (it starts quietly in the tray).
 
@@ -175,7 +182,7 @@ WHAT'S NEW IN 1.2
 - Hallow Keys is in the list.
 
 WHAT'S NEW IN 1.1
-- Install ticked: tick apps and install or update them one after another.
+- Install ticked: tick apps (and Hallow Shield) and install or update them one after another.
 - Hallow Setup updates itself (checksum checked, reopens by itself).
 
 WHAT'S NEW IN 1.0

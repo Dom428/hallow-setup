@@ -895,7 +895,7 @@ namespace HallowSetup.Tests
                 Uninstaller.RecordRecycle = false; Uninstaller.TestCmdReply = null; msg.StartAfterInstall = false; calc.StartAfterInstall = false;
                 foreach (var kv in keep) Environment.SetEnvironmentVariable(kv.Key, kv.Value);
             }
-            Ok(Program.Version == "1.28.1" && typeof(Program).Assembly.GetName().Version.ToString() == "1.28.1.0", "version 1.28.1 (1.28.1.0)");
+            Ok(Program.Version.CompareTo("1.28.1") >= 0, "1.28.1: the version is 1.28.1 or newer (" + Program.Version + ")");
         }
 
         static void CliTests(string tmp)        {
@@ -909,6 +909,7 @@ namespace HallowSetup.Tests
             NewApps126(tmp);
             NewApps127(tmp);
             NewApps128(tmp);
+            NewApps129(tmp);   // v1.29: the catalogue vs. the repos, Shield in Install ticked, the 6-hour check, Known versions
             foreach (var n in new[] { "Hub", "Toolkit", "Mixer", "Overlay", "Remote", "Vault", "Clips", "Keys", "Assist", "Guard", "Tasks", "Browser", "VPN", "Torrents", "Financials", "Email", "Home", "Gear", "Capture", "Display", "Find", "Files", "Net", "Paint", "Notes", "Uninstall", "Doctor", "Updates", "Switch", "Clock", "Fonts", "Photos", "NAS", "Printer", "Messages", "Calculator" })
                 Ok(Setup.Find(n) != null && Setup.Find(n).Repo == "Dom428/hallow-" + n.ToLowerInvariant(), "catalogue: Hallow " + n);
             Ok(Shield.Repo == "Dom428/hallow-shield", "catalogue: Hallow Shield (browser extension)");

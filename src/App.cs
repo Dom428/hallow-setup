@@ -40,6 +40,9 @@
 //       Windows' printers and the saved scans stay.
 // v1.28: Hallow Messages (Home & life; a tray app, Start with Windows --tray; needs Hallow Remote 1.31) and Hallow Calculator (Everyday;
 //       a window - no Start with Windows) in the list. Both hear "--cmd quit" first when uninstalled; Messages sending a text = wait.
+// v1.29: the catalogue caught up (each app's newest version as Known, shorter descriptions); Hallow Shield can be ticked for Install
+//       ticked (ticked by itself when an update is out); GitHub is asked again every 6 hours while the window stays open; when GitHub
+//       can't be reached, the versions this Setup knows show what's newer than this PC's.
 using System;
 using System.Linq;
 using System.Reflection;
@@ -55,14 +58,14 @@ using System.Windows.Media.Imaging;
 [assembly: AssemblyTitle("Hallow Setup")]
 [assembly: AssemblyProduct("Hallow Setup")]
 [assembly: AssemblyDescription("Install and update the Hallow apps")]
-[assembly: AssemblyVersion("1.28.1.0")]
-[assembly: AssemblyFileVersion("1.28.1.0")]
+[assembly: AssemblyVersion("1.29.0.0")]
+[assembly: AssemblyFileVersion("1.29.0.0")]
 
 namespace HallowSetup
 {
     public static class Program
     {
-        public const string Version = "1.28.1";
+        public const string Version = "1.29";
         public static string AccentHex = "#F07820";
         static string ThemeXaml;
         // v1.10: Theme.xaml in light or dark with the Hallow accent picked in Hallow Toolkit (if any)
@@ -167,7 +170,7 @@ namespace HallowSetup
             if (!Snap.On)   // v1.10: light / dark (and the accent) change live: theme.json, Setup's Look and Windows' setting, checked every 2 s
             {
                 var tm = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-                tm.Tick += (s, e) => Retheme(false); tm.Start();
+                tm.Tick += (s, e) => { Retheme(false); AutoRecheck(); }; tm.Start();   // v1.29: and GitHub again every 6 hours while the window is open
             }
         }
         static ImageSource AppIcon()
@@ -307,23 +310,26 @@ namespace HallowSetup
         }
         void UpdateTickedButton()
         {
-            if (tickedBtn == null) return; var n = Setup.Apps.Count(x => x.Ticked);
+            if (tickedBtn == null) return; var n = Setup.Apps.Count(x => x.Ticked) + (Shield.Ticked ? 1 : 0);   // v1.29: Shield too
             tickedBtn.Content = n == 0 ? "Install ticked" : "Install ticked (" + n + ")"; tickedBtn.IsEnabled = n > 0 && !busy;
         }
         // v1.1: install every ticked app, one after another
         void InstallTicked()
         {
-            var list = Setup.Apps.Where(x => x.Ticked).ToList(); if (busy || list.Count == 0) return;
+            var list = Setup.Apps.Where(x => x.Ticked).ToList(); var sh = Shield.Ticked; if (busy || list.Count == 0 && !sh) return;
             var tk = list.Any(x => x.IsToolkit) && !Setup.DryRun;
-            if (MessageBox.Show(this, "Install or update " + string.Join(", ", list.Select(x => x.Title)) + "?" + (tk ? "\n\nHallow Toolkit installs as admin, so Windows will ask you to allow it." : ""), "Hallow Setup", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+            var names = Setup.TickedOrder(list, sh).Select(n => n == "Shield" ? Shield.Title : Setup.Find(n).Title);   // v1.29: Shield first, Toolkit last
+            if (MessageBox.Show(this, "Install or update " + string.Join(", ", names) + "?" + (sh ? "\n\nHallow Shield: then click the reload arrow on its card in your browser's extensions page." : "") + (tk ? "\n\nHallow Toolkit installs as admin, so Windows will ask you to allow it." : ""), "Hallow Setup", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
             busy = true; Refresh(); checkBtn.IsEnabled = false;
             new Thread(() =>
             {
-                var res = Setup.InstallMany(list, p => Dispatcher.BeginInvoke(new Action(() => { status.Text = p; status.Foreground = (Brush)FindResource("Muted"); })));
+                var res = Setup.InstallMany(list, sh, p => Dispatcher.BeginInvoke(new Action(() => { status.Text = p; status.Foreground = (Brush)FindResource("Muted"); })));
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    busy = false; checkBtn.IsEnabled = true; foreach (var a in list) a.Ticked = false; Refresh();
-                    var bad = res.Count(r => !Setup.Succeeded(r));
+                    busy = false; checkBtn.IsEnabled = true; foreach (var a in list) a.Ticked = false;
+                    if (sh) { Shield.Ticked = false; if (Shield.Succeeded(res[0])) Shield.JustInstalled = true; }   // the "load it in your browser" steps open
+                    Refresh();
+                    var bad = res.Count(r => !Setup.Succeeded(r) && !Shield.Succeeded(r));
                     Say(bad == 0 ? "Done: " + string.Join("  ", res) : bad + " of " + res.Count + " didn't install: " + string.Join("  ", res), bad > 0);
                 }));
             }) { IsBackground = true }.Start();
@@ -369,6 +375,15 @@ namespace HallowSetup
             tick.Click += (s, e) => { a.Ticked = tick.IsChecked == true; UpdateTickedButton(); };
             return tick;
         }
+        // v1.29: Hallow Shield can be ticked for Install ticked too (its Chrome / Edge / Brave copy; ticked by itself when an update is out)
+        FrameworkElement ShieldTickBox(bool installed)
+        {
+            var tick = new CheckBox { IsChecked = Shield.Ticked, IsEnabled = !busy, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0),
+                ToolTip = installed ? "Include in Install ticked (updates the Chrome / Edge / Brave copy)" : "Include in Install ticked (the Chrome / Edge / Brave copy)" };
+            System.Windows.Automation.AutomationProperties.SetName(tick, "Include Hallow Shield in Install ticked");
+            tick.Click += (s, e) => { Shield.Ticked = tick.IsChecked == true; UpdateTickedButton(); };
+            return tick;
+        }
         FrameworkElement IconCell(string name, string fa) { var icon = AppIconFor(name, fa); icon.Margin = new Thickness(0, 0, 12, 0); icon.VerticalAlignment = VerticalAlignment.Center; return icon; }
         // the name with a short muted state after it, and one line under it (the whole text in its tooltip)
         FrameworkElement TextCell(string title, System.Collections.Generic.IEnumerable<System.Windows.Documents.Inline> state, string line, object tip)
@@ -400,11 +415,12 @@ namespace HallowSetup
         {
             var installed = a.Installed; var iv = a.InstalledVersion;
             var state = new System.Collections.Generic.List<System.Windows.Documents.Inline>();
-            if (!installed) { state.Add(Meta("   Not installed")); if (a.Latest != null) state.Add(Meta(Dot + "latest " + Setup.Show(a.Latest))); }
+            if (!installed) { state.Add(Meta("   Not installed")); if (a.NewestKnown != null) state.Add(Meta(Dot + "latest " + Setup.Show(a.NewestKnown))); }   // v1.29: the known version until GitHub answers
             else
             {
                 state.Add(Meta("   " + Setup.Show(iv)));
                 if (a.UpdateAvailable) state.Add(Meta(Dot + Setup.Show(a.Latest) + " is out", B(Look.Green)));
+                else if (a.KnownNewer) state.Add(Meta(Dot + a.Known + " is out", B(Look.Green)));   // v1.29: GitHub hasn't answered - what this Setup knows
                 else if (a.Latest != null) state.Add(Meta(Dot + "up to date"));
                 if (a.Running) state.Add(Meta(Dot + "running"));
                 if (!a.IsToolkit && !a.NoTray && a.StartsWithWindows) state.Add(Meta(Dot + "starts with Windows"));
@@ -412,7 +428,7 @@ namespace HallowSetup
             // the one action: Install, Update (filled) or Open
             Button act;
             if (!installed) act = ActBtn("Install", false, !busy, () => Install(a));   // quiet: the filled accent is for Update and Install ticked
-            else if (a.UpdateAvailable) act = ActBtn("Update", true, !busy, () => Install(a));
+            else if (a.UpdateAvailable || a.KnownNewer) act = ActBtn("Update", true, !busy, () => Install(a));
             else act = ActBtn("Open", false, true, () => OpenApp(a), a.IsToolkit ? "Opens Hallow Toolkit from its shortcut (Windows asks you - it runs as admin)" : "Start " + a.Title);
             var text = TextCell(a.Title, state, a.Desc, null);
             if (!installed && a.OffersStartAtInstall && a.CanStartWithWindows) ((StackPanel)text).Children.Add(StartAtInstallBox(a));   // v1.26
@@ -514,16 +530,16 @@ namespace HallowSetup
         FrameworkElement ShieldRow()
         {
             var outer = new StackPanel();
-            var installed = Shield.Installed("chrome"); var iv = Shield.InstalledVersion("chrome"); var upd = Shield.UpdateAvailable("chrome");
+            var installed = Shield.Installed("chrome"); var iv = Shield.InstalledVersion("chrome"); var upd = Shield.UpdateAvailable("chrome") || Shield.KnownNewer;   // v1.29: or newer than this PC's by what Setup knows
             var upToDate = installed && Shield.Latest != null && iv != null && !(Shield.Latest > iv);
             var open = shieldSteps || Shield.JustInstalled;
             Action toggle = () => { shieldSteps = !open; Shield.JustInstalled = false; scrollToSteps = !open; Refresh(); };
             var state = new System.Collections.Generic.List<System.Windows.Documents.Inline>();
-            if (!installed) { state.Add(Meta("   Not installed")); if (Shield.Latest != null) state.Add(Meta(Dot + "latest " + Setup.Show(Shield.Latest))); }
+            if (!installed) { state.Add(Meta("   Not installed")); if (Shield.NewestKnown != null) state.Add(Meta(Dot + "latest " + Setup.Show(Shield.NewestKnown))); }
             else
             {
                 state.Add(Meta("   " + Setup.Show(iv)));
-                if (upd) state.Add(Meta(Dot + Setup.Show(Shield.Latest) + " is out", B(Look.Green)));
+                if (upd) state.Add(Meta(Dot + Setup.Show(Shield.NewestKnown) + " is out", B(Look.Green)));
                 else if (upToDate) state.Add(Meta(Dot + "up to date"));
             }
             Button act;
@@ -541,7 +557,7 @@ namespace HallowSetup
                 var un = Item("Uninstall...", "trash-can", !busy, UninstallShield); un.ToolTip = "Move Hallow Shield's folder to the Recycle Bin"; m.Items.Add(un);
                 return m;
             };
-            outer.Children.Add(RowShell(TickBox(null), IconCell("Shield", "shield-halved"), TextCell("Hallow Shield", state, "Browser extension: ad, tracker and cookie-banner blocker for Chrome, Edge and Brave",
+            outer.Children.Add(RowShell(ShieldTickBox(installed), IconCell("Shield", "shield-halved"), TextCell("Hallow Shield", state, "Browser extension: ad, tracker and cookie-banner blocker for Chrome, Edge and Brave",
                 "Ad, tracker and cookie-banner blocker for Chrome, Edge and Brave - unpacked into " + Shield.Dir("chrome")), act, MoreButton("Hallow Shield", menu)));
             if (installed && open) { outer.Children.Add(ShieldSteps()); stepsPanel = outer; }
             return outer;
@@ -655,15 +671,19 @@ namespace HallowSetup
                 Setup.CheckLatest(); Setup.CheckSelf(); Shield.CheckLatest(); Setup.CheckOthers();
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    foreach (var a in Setup.Apps) if (a.UpdateAvailable) a.Ticked = true;   // updates are ticked for Install ticked
-                    busy = false; checkBtn.IsEnabled = true; Refresh(); Summary();
+                    Setup.TickUpdates(false);   // updates are ticked for Install ticked (v1.29: Hallow Shield's too)
+                    busy = false; checkBtn.IsEnabled = true; lastCheck = DateTime.Now; Refresh(); Summary();
                 }));
             }) { IsBackground = true }.Start();
         }
         void Summary()
         {
             var known = Setup.Apps.Count(x => x.Latest != null); var upd = Setup.Apps.Count(x => x.UpdateAvailable) + (Shield.UpdateAvailable("chrome") ? 1 : 0);
-            if (known == 0) Say("Couldn't reach GitHub - versions shown are the ones on this PC.", true);
+            if (known == 0)
+            {
+                var older = Setup.OlderThanKnown();   // v1.29: what this Setup knows is newer
+                Say("Couldn't reach GitHub - versions shown are the ones on this PC" + (older.Count == 0 ? "." : ". Newer ones this Setup knows of: " + string.Join(", ", older) + "."), true);
+            }
             else Say(upd == 0 ? "Everything installed is up to date." : upd + " update" + (upd == 1 ? "" : "s") + " available.", false);
         }
         void Install(HallowApp a)
@@ -740,10 +760,29 @@ namespace HallowSetup
                 try { System.Diagnostics.Process.Start("explorer.exe", "\"" + Setup.ToolkitDir + "\""); } catch { }
         }
 
+        // ---- v1.29: while the window stays open, GitHub is asked again every 6 hours (only release info - nothing is downloaded or
+        // installed). A newly found update - an app's or Hallow Shield's - is ticked for Install ticked and named in the status bar.
+        DateTime lastCheck = DateTime.Now;
+        void AutoRecheck()
+        {
+            if (busy || !Setup.RecheckDue(lastCheck, DateTime.Now)) return;
+            lastCheck = DateTime.Now; busy = true;
+            new Thread(() =>
+            {
+                Setup.CheckLatest(); Setup.CheckSelf(); Shield.CheckLatest(); Setup.CheckOthers();
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    var found = Setup.TickUpdates(true);
+                    busy = false; Refresh();
+                    if (found.Count > 0) Say(Setup.NewlyOutText(found), false);
+                }));
+            }) { IsBackground = true }.Start();
+        }
+
         bool snapChecked;   // v1.24: the light pass reuses the dark pass's (stand-in) versions
         public void SnapAll(string dir)
         {
-            if (Setup.TestMode && !snapChecked) { snapChecked = true; Setup.CheckLatest(); Setup.CheckSelf(); Shield.CheckLatest(); foreach (var a in Setup.Apps) a.Ticked = a.UpdateAvailable || !a.Installed && !a.IsToolkit; }   // only against the test stand-in, never GitHub
+            if (Setup.TestMode && !snapChecked) { snapChecked = true; Setup.CheckLatest(); Setup.CheckSelf(); Shield.CheckLatest(); foreach (var a in Setup.Apps) a.Ticked = a.UpdateAvailable || !a.Installed && !a.IsToolkit; Shield.Ticked = Shield.UpdateAvailable("chrome"); }   // only against the test stand-in, never GitHub
             Refresh(); if (Setup.TestMode) Summary(); else Say("Snapshot - versions on this PC only.", false);
             scroll.ScrollToVerticalOffset(0); Snap.Save(this, System.IO.Path.Combine(dir, "main.png"), 760, 0);
             string layout = null;   // v1.18: what the tests check - the list scrolls and the buttons / footer are inside the 1366x768 window

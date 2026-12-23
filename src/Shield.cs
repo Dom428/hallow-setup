@@ -34,6 +34,12 @@ namespace HallowSetup
         public const string Title = "Hallow Shield";
         public static Version Latest;              // from GitHub (null until checked)
         public static bool JustInstalled;          // show the "load it in your browser" steps
+        public const string Known = "1.9";         // v1.29: the newest Shield this Setup was made with (the tests compare it with the repo)
+        public static bool Ticked;                 // v1.29: picked for "Install ticked" (its Chrome / Edge / Brave copy)
+        public static Version NewestKnown { get { return Latest ?? Setup.Ver(Known); } }
+        public static bool KnownNewer { get { var v = InstalledVersion("chrome"); var k = Setup.Ver(Known); return Latest == null && v != null && k != null && k > v; } }
+        // v1.29: Install's answer when it worked (the folder is in place, or a test run checked and unpacked it)
+        public static bool Succeeded(string msg) { return msg != null && (msg.StartsWith(Title + " ") && msg.Contains(" is in ") || msg.StartsWith("Checked and unpacked " + Title) && msg.Contains("test run")); }
 
         public static string Root { get { return Path.Combine(Setup.Local, "Hallow Shield"); } }
         public static string Dir(string browser) { return Path.Combine(Root, browser == "firefox" ? "firefox" : "chrome"); }
