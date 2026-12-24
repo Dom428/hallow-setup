@@ -27,6 +27,7 @@ Built with the C# compiler that ships with Windows (.NET Framework 4.8): run `bu
 
 ## What's new
 
+- **1.34** - Knows the newest versions: Tasks 1.10, Net 1.6, Doctor 1.6, Find 1.7, Clock 1.7 and Printer 1.6.
 - **1.33** - Knows the newest versions: Fonts 1.5, Paint 1.6, Notes 1.6, Capture 1.7, Switch 1.6, Display 1.8 and VPN 1.9.
 - **1.32** - Knows the newest versions: Hub 2.46, Vault 1.19, Overlay 1.29, Remote 1.46, Clips 1.19 and Torrents 1.21.
 - **1.31** - Knows the newest versions: Mixer 3.32, Hub 2.45, Remote 1.45 and Torrents 1.20.
