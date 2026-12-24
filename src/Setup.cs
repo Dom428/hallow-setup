@@ -94,11 +94,11 @@ namespace HallowSetup
         // v1.29: Known = the newest version of each app this Setup was made with, read from its repo (the tests fail when a repo on this PC is
         // newer, so the list can't fall behind). Shown when GitHub can't be reached; GitHub's own release always wins once it answers.
         public static readonly List<HallowApp> Apps = new List<HallowApp> {
-            new HallowApp { Name = "Mixer",   Icon = "sliders",       Known = "3.31",   Desc = "Per-app volume: game, chat, music and media faders, your mic, presets and Hush" },
-            new HallowApp { Name = "Hub",     Icon = "gamepad",       Known = "2.44",   Desc = "All your games in one place, with playtime, presets and game sessions" },
+            new HallowApp { Name = "Mixer",   Icon = "sliders",       Known = "3.32",   Desc = "Per-app volume: game, chat, music and media faders, your mic, presets and Hush" },
+            new HallowApp { Name = "Hub",     Icon = "gamepad",       Known = "2.45",   Desc = "All your games in one place, with playtime, presets and game sessions" },
             new HallowApp { Name = "Vault",   Icon = "vault",         Known = "1.18",   Desc = "Backs up your game saves when a game closes, before Steam updates it and once a day" },
             new HallowApp { Name = "Overlay", Icon = "display",       Known = "1.28",   Desc = "A see-through stats panel over your games: FPS, temperatures, ping - anti-cheat safe" },
-            new HallowApp { Name = "Remote",  Icon = "mobile-screen", Known = "1.44",   Desc = "Your phone as a remote for the Hallow apps - and the link Photos and Messages use" },
+            new HallowApp { Name = "Remote",  Icon = "mobile-screen", Known = "1.45",   Desc = "Your phone as a remote for the Hallow apps - and the link Photos and Messages use" },
             new HallowApp { Name = "Clips",   Icon = "film",          Known = "1.18",   Desc = "Instant replay: save the last moments of your game as an MP4" },
             new HallowApp { Name = "Keys",    Icon = "key",           Known = "2.33",   Desc = "Your passwords on your PC: an encrypted vault with autofill, 2FA codes and an SSH agent" },
             new HallowApp { Name = "Assist",  Icon = "hand-holding-heart", Known = "1.16",   Desc = "Remote help for family through your own relay, with their OK - sound, recording, unattended" },
@@ -106,7 +106,7 @@ namespace HallowSetup
             new HallowApp { Name = "Tasks",   Icon = "gauge-high",    Known = "1.9",    Desc = "A better Task Manager: apps grouped, what's slowing your game, live graphs (no admin)" },
             new HallowApp { Name = "Browser", Icon = "globe",         Known = "1.32",   Desc = "A fast browser for gamers, with Hallow Shield built in and Keys autofill" },
             new HallowApp { Name = "VPN",     Icon = "globe",         Known = "1.8",  Desc = "Your NordVPN account on Windows' own VPN client: game-aware, split tunnel, kill switch" },
-            new HallowApp { Name = "Torrents", Icon = "magnet",       Known = "1.19",   Desc = "A torrent client that only runs over your VPN, with every download scanned" },
+            new HallowApp { Name = "Torrents", Icon = "magnet",       Known = "1.20",   Desc = "A torrent client that only runs over your VPN, with every download scanned" },
             new HallowApp { Name = "Financials", Icon = "wallet",     Known = "1.5",    Desc = "Private money tracking in an encrypted vault: budgets, bills, statements - never moves money" },
             new HallowApp { Name = "Home",    Icon = "house",         Known = "1.4",    Desc = "Your pet feeder, cameras and lock through your own Home Assistant, with smarter alerts" },
             new HallowApp { Name = "Email",   Icon = "envelope",      Known = "2.3",    Desc = "A private email client: all your accounts in one inbox, trackers and phishing blocked" },
