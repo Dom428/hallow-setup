@@ -36,6 +36,7 @@
 | **1.30** | `Known` versions: Hub 2.44, Remote 1.44, Overlay 1.28, Browser 1.32, VPN 1.8, Torrents 1.19, Updates 1.4.1. |
 | **1.31** | `Known` versions: Mixer 3.32, Hub 2.45, Remote 1.45 and Torrents 1.20. |
 | **1.32** | `Known` versions: Hub 2.46, Vault 1.19, Overlay 1.29, Remote 1.46, Clips 1.19 and Torrents 1.21. |
+| **1.33** | `Known` versions: Fonts 1.5, Paint 1.6, Notes 1.6, Capture 1.7, Switch 1.6, Display 1.8 and VPN 1.9. |
 
 ## Next
 
