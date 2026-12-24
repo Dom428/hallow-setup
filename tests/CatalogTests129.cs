@@ -22,7 +22,7 @@ namespace HallowSetup.Tests
             ShieldTicked(tmp);
             Ok(Setup.RecheckDue(DateTime.Today, DateTime.Today.AddHours(6)) && !Setup.RecheckDue(DateTime.Today, DateTime.Today.AddHours(5.9)) && Setup.RecheckDue(DateTime.Today, DateTime.Today.AddMinutes(-1)), "1.29: GitHub is asked again after 6 hours (not before; a clock set back counts as due)");
             Ok(Setup.NewlyOutText(new List<string> { "Hallow Shield 1.10" }) == "New: Hallow Shield 1.10 is out - ticked for Install ticked." && Setup.NewlyOutText(new List<string> { "Hallow Hub 2.44", "Hallow Shield 1.10" }).Contains(" are out") && Setup.NewlyOutText(new List<string>()) == "", "1.29: what the status bar says when the 6-hour check finds something new");
-            Ok(Program.Version == "1.31" && typeof(Program).Assembly.GetName().Version.ToString() == "1.31.0.0", "version 1.31 (1.31.0.0)");
+            Ok(Program.Version == "1.32" && typeof(Program).Assembly.GetName().Version.ToString() == "1.32.0.0", "version 1.32 (1.32.0.0)");
         }
 
         // where the Hallow repos are: HALLOW_SETUP_REPOS, else the folder this repo sits in (tests\..\..)

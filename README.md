@@ -27,6 +27,7 @@ Built with the C# compiler that ships with Windows (.NET Framework 4.8): run `bu
 
 ## What's new
 
+- **1.32** - Knows the newest versions: Hub 2.46, Vault 1.19, Overlay 1.29, Remote 1.46, Clips 1.19 and Torrents 1.21.
 - **1.31** - Knows the newest versions: Mixer 3.32, Hub 2.45, Remote 1.45 and Torrents 1.20.
 - **1.30** - Knows the newest versions: Hub 2.44, Remote 1.44, Overlay 1.28, Browser 1.32, VPN 1.8, Torrents 1.19 and Updates 1.4.1.
 - **1.29** - The app list is up to date with every Hallow app's newest version, with shorter, plainer descriptions (what each app does now - Capture's screen recordings, Clock's world clocks and sleep timer, Calculator's stats, Keys' 2FA codes and SSH agent, ...). When GitHub can't be reached, rows show the versions this Setup knows of, an installed app older than that offers **Update**, and the status bar names them; GitHub's own answer always wins once it comes. **Hallow Shield** can be ticked for **Install ticked** (it goes first, Toolkit stays last) and is ticked by itself when an update is out. While the window stays open, Setup asks GitHub again **every 6 hours** (release info only - nothing is downloaded) and names anything new in the status bar, ticked for Install ticked (an update you unticked stays unticked until a newer one comes out). `--list --json` items carry `"known"`. The tests compare every app's known version with its own repo when the Hallow repos are on the PC, so the list can't fall behind.
