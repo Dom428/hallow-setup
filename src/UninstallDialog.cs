@@ -46,7 +46,7 @@ namespace HallowSetup
                 var label = new StackPanel();
                 label.Children.Add(new TextBlock { Text = "Also remove my settings and data", Foreground = (Brush)w.FindResource("Text") });
                 label.Children.Add(new TextBlock { Text = blocked ?? DataText(a), Foreground = blocked != null ? B(Look.Amber) : muted, FontSize = 11.5, TextWrapping = TextWrapping.Wrap });
-                data = new CheckBox { Content = label, IsChecked = false, IsEnabled = blocked == null, Margin = new Thickness(0, 12, 0, 0), VerticalContentAlignment = VerticalAlignment.Top };
+                data = new SwitchBox { Content = label, IsChecked = false, IsEnabled = blocked == null, Margin = new Thickness(0, 12, 0, 0), VerticalContentAlignment = VerticalAlignment.Top };
                 sp.Children.Add(data);
             }
             // v1.20: Capture's clipboard history and Find's file index are deleted for good (said in their notes above; v1.22: Net's history)

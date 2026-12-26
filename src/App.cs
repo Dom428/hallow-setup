@@ -58,14 +58,14 @@ using System.Windows.Media.Imaging;
 [assembly: AssemblyTitle("Hallow Setup")]
 [assembly: AssemblyProduct("Hallow Setup")]
 [assembly: AssemblyDescription("Install and update the Hallow apps")]
-[assembly: AssemblyVersion("1.34.0.0")]
-[assembly: AssemblyFileVersion("1.34.0.0")]
+[assembly: AssemblyVersion("1.35.0.0")]
+[assembly: AssemblyFileVersion("1.35.0.0")]
 
 namespace HallowSetup
 {
     public static class Program
     {
-        public const string Version = "1.34";
+        public const string Version = "1.35";
         public static string AccentHex = "#F07820";
         static string ThemeXaml;
         // v1.10: Theme.xaml in light or dark with the Hallow accent picked in Hallow Toolkit (if any)
@@ -371,14 +371,14 @@ namespace HallowSetup
         {
             if (a == null) return new Border { Width = 16, Margin = new Thickness(0, 0, 14, 0) };   // lines up with the tick boxes
             // v1.1: tick it to include it in "Install ticked"
-            var tick = new CheckBox { IsChecked = a.Ticked, IsEnabled = !busy, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0), ToolTip = "Include in Install ticked" };
+            var tick = new SwitchBox { IsChecked = a.Ticked, IsEnabled = !busy, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0), ToolTip = "Include in Install ticked" };
             tick.Click += (s, e) => { a.Ticked = tick.IsChecked == true; UpdateTickedButton(); };
             return tick;
         }
         // v1.29: Hallow Shield can be ticked for Install ticked too (its Chrome / Edge / Brave copy; ticked by itself when an update is out)
         FrameworkElement ShieldTickBox(bool installed)
         {
-            var tick = new CheckBox { IsChecked = Shield.Ticked, IsEnabled = !busy, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0),
+            var tick = new SwitchBox { IsChecked = Shield.Ticked, IsEnabled = !busy, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0),
                 ToolTip = installed ? "Include in Install ticked (updates the Chrome / Edge / Brave copy)" : "Include in Install ticked (the Chrome / Edge / Brave copy)" };
             System.Windows.Automation.AutomationProperties.SetName(tick, "Include Hallow Shield in Install ticked");
             tick.Click += (s, e) => { Shield.Ticked = tick.IsChecked == true; UpdateTickedButton(); };
@@ -437,7 +437,7 @@ namespace HallowSetup
         // v1.26: before Hallow Updates is installed - the choice to start it in the tray with Windows (unticked; applied after a good install)
         CheckBox StartAtInstallBox(HallowApp a)
         {
-            var cb = new CheckBox { Content = new TextBlock { Text = "Start it in the tray with Windows", FontSize = 11.5, TextWrapping = TextWrapping.Wrap }, IsChecked = a.StartAfterInstall, IsEnabled = !busy, Margin = new Thickness(0, 6, 0, 0),
+            var cb = new SwitchBox { Content = new TextBlock { Text = "Start it in the tray with Windows", FontSize = 11.5, TextWrapping = TextWrapping.Wrap }, IsChecked = a.StartAfterInstall, IsEnabled = !busy, Margin = new Thickness(0, 6, 0, 0),
                 HorizontalAlignment = HorizontalAlignment.Left, ToolTip = "After installing, " + a.Title + " starts in the tray when you sign in (checks once a day, never during a game). Change it later in its Settings > Tray or under More here." };
             System.Windows.Automation.AutomationProperties.SetName(cb, "Start " + a.Title + " in the tray with Windows");
             cb.Click += (s, e) => { a.StartAfterInstall = cb.IsChecked == true; };

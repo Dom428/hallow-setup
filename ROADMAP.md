@@ -38,6 +38,7 @@
 | **1.32** | `Known` versions: Hub 2.46, Vault 1.19, Overlay 1.29, Remote 1.46, Clips 1.19 and Torrents 1.21. |
 | **1.34** | `Known` versions: Tasks 1.10, Net 1.6, Doctor 1.6, Find 1.7, Clock 1.7 and Printer 1.6. |
 | **1.33** | `Known` versions: Fonts 1.5, Paint 1.6, Notes 1.6, Capture 1.7, Switch 1.6, Display 1.8 and VPN 1.9. |
+| **1.35** | `Known` versions: Hub 2.47, Mixer 3.33, Uninstall 1.6, Files 1.12, Photos 1.4, Financials 1.6, Remote 1.47, Updates 1.4.2, Assist 1.17, Browser 1.33, Calculator 1.5, Email 2.4, Gear 1.7, Guard 1.14, Home 1.5, Keys 2.34, Messages 1.8 and NAS 1.5; `Switches.cs`. |
 
 ## Next
 

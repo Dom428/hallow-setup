@@ -25,6 +25,10 @@ HALLOW SHIELD (BROWSER EXTENSION)
 - Shield 1.6 and newer: Setup also registers the Hallow family bridge for your user (no admin), so Hallow Hub and
   Remote can show what Shield blocked - only once you turn on "Share counts with Hallow apps on this PC" in Shield.
 
+WHAT'S NEW IN 1.35
+- Knows the newest versions: Hub 2.47, Mixer 3.33, Uninstall 1.6, Files 1.12, Photos 1.4, Financials 1.6, Remote 1.47, Updates 1.4.2, Assist 1.17, Browser 1.33, Calculator 1.5, Email 2.4, Gear 1.7, Guard 1.14, Home 1.5, Keys 2.34, Messages 1.8 and NAS 1.5.
+- Tick boxes work for screen readers and other accessibility tools.
+
 WHAT'S NEW IN 1.34
 - Knows this week's new versions: Tasks 1.10, Net 1.6, Doctor 1.6, Find 1.7, Clock 1.7 and
   Printer 1.6.
