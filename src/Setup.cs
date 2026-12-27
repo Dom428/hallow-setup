@@ -95,7 +95,7 @@ namespace HallowSetup
         // newer, so the list can't fall behind). Shown when GitHub can't be reached; GitHub's own release always wins once it answers.
         public static readonly List<HallowApp> Apps = new List<HallowApp> {
             new HallowApp { Name = "Mixer",   Icon = "sliders",       Known = "3.33",   Desc = "Per-app volume: game, chat, music and media faders, your mic, presets and Hush" },
-            new HallowApp { Name = "Hub",     Icon = "gamepad",       Known = "2.47",   Desc = "All your games in one place, with playtime, presets and game sessions" },
+            new HallowApp { Name = "Hub",     Icon = "gamepad",       Known = "2.48",   Desc = "All your games in one place, with playtime, presets and game sessions" },
             new HallowApp { Name = "Vault",   Icon = "vault",         Known = "1.19",   Desc = "Backs up your game saves when a game closes, before Steam updates it and once a day" },
             new HallowApp { Name = "Overlay", Icon = "display",       Known = "1.29",   Desc = "A see-through stats panel over your games: FPS, temperatures, ping - anti-cheat safe" },
             new HallowApp { Name = "Remote",  Icon = "mobile-screen", Known = "1.47",   Desc = "Your phone as a remote for the Hallow apps - and the link Photos and Messages use" },
