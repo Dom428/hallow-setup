@@ -25,6 +25,9 @@ HALLOW SHIELD (BROWSER EXTENSION)
 - Shield 1.6 and newer: Setup also registers the Hallow family bridge for your user (no admin), so Hallow Hub and
   Remote can show what Shield blocked - only once you turn on "Share counts with Hallow apps on this PC" in Shield.
 
+WHAT'S NEW IN 1.37
+- Knows the newest versions of Mixer (3.35) and Files (1.13).
+
 WHAT'S NEW IN 1.36
 - Knows the newest version of Hub: 2.48.
 
