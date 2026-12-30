@@ -27,6 +27,7 @@ Built with the C# compiler that ships with Windows (.NET Framework 4.8): run `bu
 
 ## What's new
 
+- **1.39** - A new look: neutral black or clean white and rounder corners. The page's title and its tools (Check for updates, More) are in one row at the top; everything works as before.
 - **1.38** - Knows the newest versions of Hub (2.49), Mixer (3.36), Vault (1.20), Paint (1.7), Uninstall (1.7) and Fonts (1.6).
 - **1.37** - Knows the newest versions of Mixer (3.35) and Files (1.13).
 - **1.36** - Knows the newest version of Hub: 2.48.

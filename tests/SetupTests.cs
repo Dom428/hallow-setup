@@ -105,14 +105,14 @@ namespace HallowSetup.Tests
             {
                 var t = Look.ForText(acc, "#FFFFFF");
                 Ok(Look.Contrast(t, "#FFFFFF") >= 4.5, "accent " + acc + " -> " + t + " >= 4.5:1 on white");
-                Ok(Look.Contrast(t, "#F6F4FA") >= 3.0, "accent " + acc + " title (large) >= 3:1 on the background");
+                Ok(Look.Contrast(t, "#F5F6F8") >= 3.0, "accent " + acc + " title (large) >= 3:1 on the background");
             }
-            Ok(Look.ForText("#1E1A26", "#FFFFFF") == "#1E1A26", "a colour that already reads is kept");
+            Ok(Look.ForText("#16181C", "#FFFFFF") == "#16181C", "a colour that already reads is kept");
 
             Look.Light = true;
             try
             {
-                string bg = "#F6F4FA", panel = "#FFFFFF", panel2 = "#EEEAF5", text = "#1E1A26", muted = "#6B6478";
+                string bg = "#F5F6F8", panel = "#FFFFFF", panel2 = "#EBEDF1", text = "#16181C", muted = "#5F6570";
                 foreach (var b in new[] { bg, panel, panel2 })
                 {
                     Ok(Look.Contrast(text, b) >= 4.5, "text on " + b);
@@ -126,7 +126,7 @@ namespace HallowSetup.Tests
                 }
                 Ok(Look.Contrast("#1A0E04", "#F07820") >= 4.5, "dark text on the filled accent button");
                 Ok(Look.Contrast("#1E8E4F", panel) >= 3, "switch on (icon-size) >= 3:1 on the panel");
-                Ok(Look.Contrast("#6B6478", panel2) >= 3, "combo arrow >= 3:1");
+                Ok(Look.Contrast("#5F6570", panel2) >= 3, "combo arrow >= 3:1");
             }
             finally { Look.Light = false; }
             Ok(Look.Green == "#6ED28C" && Look.Amber == "#F0BE5A" && Look.TextAccent("#F07820") == "#F07820", "dark mode keeps today's colours");

@@ -43,6 +43,8 @@
 // v1.29: the catalogue caught up (each app's newest version as Known, shorter descriptions); Hallow Shield can be ticked for Install
 //       ticked (ticked by itself when an update is out); GitHub is asked again every 6 hours while the window stays open; when GitHub
 //       can't be reached, the versions this Setup knows show what's newer than this PC's.
+// v1.39: the Graphite look - neutral black or clean white, rounder corners. One page, so no icon bar: the title with its tools at the
+//       right, no wordmark and no lines around the top or the status line.
 using System;
 using System.Linq;
 using System.Reflection;
@@ -58,14 +60,14 @@ using System.Windows.Media.Imaging;
 [assembly: AssemblyTitle("Hallow Setup")]
 [assembly: AssemblyProduct("Hallow Setup")]
 [assembly: AssemblyDescription("Install and update the Hallow apps")]
-[assembly: AssemblyVersion("1.38.0.0")]
-[assembly: AssemblyFileVersion("1.38.0.0")]
+[assembly: AssemblyVersion("1.39.0.0")]
+[assembly: AssemblyFileVersion("1.39.0.0")]
 
 namespace HallowSetup
 {
     public static class Program
     {
-        public const string Version = "1.38";
+        public const string Version = "1.39";
         public static string AccentHex = "#F07820";
         static string ThemeXaml;
         // v1.10: Theme.xaml in light or dark with the Hallow accent picked in Hallow Toolkit (if any)
@@ -153,7 +155,7 @@ namespace HallowSetup
         static SolidColorBrush B(string hex) { return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)); }
         StackPanel rows; TextBlock status; Button checkBtn, tickedBtn, selfBtn; bool busy;
         ScrollViewer scroll; FrameworkElement stepsPanel; bool scrollToSteps;
-        DockPanel rootPanel; FrameworkElement statusBar;   // v1.24: top bar, the catalogue, a slim status bar
+        DockPanel rootPanel; FrameworkElement statusBar;   // v1.24: the title row, the catalogue, a slim status bar
         readonly System.Collections.Generic.Dictionary<HallowApp, FrameworkElement> rowOf = new System.Collections.Generic.Dictionary<HallowApp, FrameworkElement>();
         public string StartWith;   // v1.18: --install <App>: install it as soon as the window is open (asked for by Hub / Remote)
 
@@ -179,16 +181,15 @@ namespace HallowSetup
             return Imaging.CreateBitmapSourceFromHIcon(ico.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
         }
 
-        // v1.24: the modern Hallow look (as Hallow Hub 2.28) - a top bar (Check for updates and a More menu with the Look), the page title
-        // with Install ticked, the catalogue in sections (calm rows: icon, name, one line, one action, the rest under each row's More),
+        // v1.39: the Graphite look - the page title with its tools at the right (Check for updates and a More menu with the Look), a line
+        // of text with Install ticked (the one main action), the catalogue in sections (calm rows: icon, name, one line, one action, the rest under each row's More),
         // and a slim status bar. v1.8: the catalogue scrolls when the screen is too short for it.
         UIElement Build()
         {
             var root = new DockPanel(); rootPanel = root;
-            Brush muted = (Brush)FindResource("Muted"), line = (Brush)FindResource("Line");
-            // ---- the top bar
-            var bar = new Border { BorderBrush = line, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(20, 0, 12, 0), Height = 52 };
-            var bdp = new DockPanel { LastChildFill = true };
+            var muted = (Brush)FindResource("Muted");
+            // ---- the title row: the app's icon and the page title, the tools at the right
+            var bar = new DockPanel { LastChildFill = true, Margin = new Thickness(24, 16, 24, 0), MinHeight = 34 };
             var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             // v1.1: "Update Hallow Setup" appears here when a newer Setup is out
             selfBtn = new Button { Content = "Update Hallow Setup", Style = (Style)FindResource("Accent"), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
@@ -200,31 +201,27 @@ namespace HallowSetup
             var more = new Button { Content = "More", Tag = "icon", Style = (Style)FindResource("Ghost"), Width = 34, Height = 32, Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = "More - light or dark" };
             more.Click += (s, e) => ShowMenu(more, MainMenu());
             right.Children.Add(more);
-            DockPanel.SetDock(right, Dock.Right); bdp.Children.Add(right);
+            DockPanel.SetDock(right, Dock.Right); bar.Children.Add(right);
             var brand = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            try { brand.Children.Add(new Image { Source = AppIcon(), Width = 24, Height = 24, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center }); } catch { }
-            brand.Children.Add(new TextBlock { Text = "HALLOW", FontSize = 17, FontWeight = FontWeights.Bold, Foreground = B(Look.TextAccent(Program.AccentHex)), VerticalAlignment = VerticalAlignment.Center });
-            brand.Children.Add(new TextBlock { Text = " SETUP", FontSize = 17, VerticalAlignment = VerticalAlignment.Center });
-            bdp.Children.Add(brand);
-            bar.Child = bdp; DockPanel.SetDock(bar, Dock.Top); root.Children.Add(bar);
+            try { brand.Children.Add(new Image { Source = AppIcon(), Width = 30, Height = 30, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center }); } catch { }
+            brand.Children.Add(new TextBlock { Text = "Hallow apps", FontSize = 20, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+            bar.Children.Add(brand);
+            DockPanel.SetDock(bar, Dock.Top); root.Children.Add(bar);
             // ---- the slim status bar: what's happening (left), the version and the icon credit (right)
-            var sb = new Border { BorderBrush = line, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(20, 7, 20, 8) };
+            var sb = new Border { Padding = new Thickness(24, 8, 24, 12) };
             var sdp = new DockPanel();
             var foot = new TextBlock { Text = "Hallow Setup " + Program.Version + "  ·  icons: Font Awesome Free (CC BY 4.0)", Foreground = muted, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
             DockPanel.SetDock(foot, Dock.Right); sdp.Children.Add(foot);
             status = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = muted };
             sdp.Children.Add(status);
             sb.Child = sdp; statusBar = sb; DockPanel.SetDock(sb, Dock.Bottom); root.Children.Add(sb);
-            // ---- the page title, with Install ticked (the one big action)
-            var head = new DockPanel { Margin = new Thickness(24, 18, 24, 14) };
+            // ---- what the page does, with Install ticked (the one big action)
+            var head = new DockPanel { Margin = new Thickness(24, 10, 24, 16) };
             tickedBtn = new Button { Content = "Install ticked", Style = (Style)FindResource("Accent"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0), ToolTip = "Install or update every ticked app, one after another" };
             tickedBtn.Click += (s, e) => InstallTicked();
             DockPanel.SetDock(tickedBtn, Dock.Right); head.Children.Add(tickedBtn);
-            var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            titles.Children.Add(new TextBlock { Text = "Hallow apps", FontSize = 22, FontWeight = FontWeights.SemiBold });
-            titles.Children.Add(new TextBlock { Text = "Install, update and start the Hallow apps. Each download is checked against GitHub's checksum before its own installer runs as you.",
-                Foreground = muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
-            head.Children.Add(titles);
+            head.Children.Add(new TextBlock { Text = "Install, update and start the Hallow apps. Each download is checked against GitHub's checksum before its own installer runs as you.",
+                Foreground = muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
             DockPanel.SetDock(head, Dock.Top); root.Children.Add(head);
             // ---- the catalogue
             rows = new StackPanel { Margin = new Thickness(24, 2, 14, 12) };
@@ -352,7 +349,7 @@ namespace HallowSetup
             head.Inlines.Add(new System.Windows.Documents.Run(title.ToUpperInvariant()) { FontWeight = FontWeights.SemiBold });
             if (note != null) head.Inlines.Add(new System.Windows.Documents.Run("   " + note));
             sp.Children.Add(head);
-            sp.Children.Add(new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(6), Child = body });
+            sp.Children.Add(new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(16), Padding = new Thickness(6), Child = body });
             return sp;
         }
         // one row: [tick] [icon] [name + one muted line] [the one action] [More]; the row fills a little on hover
@@ -362,7 +359,7 @@ namespace HallowSetup
             foreach (var w in new[] { GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
             var cells = new[] { tick, icon, text, action, more };
             for (int i = 0; i < cells.Length; i++) { var c = cells[i] ?? new Border(); Grid.SetColumn(c, i); g.Children.Add(c); }
-            var row = new Border { Background = Brushes.Transparent, CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 8, 6, 8), Child = g, MinHeight = 52 };
+            var row = new Border { Background = Brushes.Transparent, CornerRadius = new CornerRadius(12), Padding = new Thickness(10, 8, 6, 8), Child = g, MinHeight = 52 };
             row.MouseEnter += (s, e) => row.Background = (Brush)FindResource("PanelHi");
             row.MouseLeave += (s, e) => row.Background = Brushes.Transparent;
             return row;
@@ -810,7 +807,7 @@ namespace HallowSetup
                 try
                 {
                     var items = new StackPanel(); var list = mm.Item2.Items.Cast<object>().ToList(); mm.Item2.Items.Clear(); foreach (var it in list) items.Children.Add((UIElement)it);   // a menu can't sit in a window: its items, in a look-alike frame
-                    var frame = new Border { Background = (Brush)FindResource("Panel"), BorderBrush = (Brush)FindResource("Line"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(4), Child = items, HorizontalAlignment = HorizontalAlignment.Left };
+                    var frame = new Border { Background = (Brush)FindResource("Panel"), BorderBrush = (Brush)FindResource("Line"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(4), Child = items, HorizontalAlignment = HorizontalAlignment.Left };
                     var mw = new Window { Background = Background, Foreground = Foreground, FontFamily = FontFamily, FontSize = FontSize, Content = new Border { Padding = new Thickness(12), Child = frame } };
                     Snap.Save(mw, System.IO.Path.Combine(dir, mm.Item1 + ".png"), 340, 0);
                 }

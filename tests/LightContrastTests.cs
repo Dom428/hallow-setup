@@ -8,18 +8,18 @@ namespace HallowSetup.Tests
 {
     public static partial class Run
     {
-        // accent -> light fill, text on the fill, fill hover, accent for text on #EEEAF5: worked out with Hallow Toolkit 5.16's own
+        // accent -> light fill, text on the fill, fill hover, accent for text on #EBEDF1: worked out with Hallow Toolkit 5.23's own (Graphite greys)
         // functions (HallowFamily.ps1 Get-LightAccentFill / Get-AccentFillText / Get-LightTextAccent, HallowToolkit.ps1 fill * 0.9)
         static readonly string[,] Toolkit = {
-            { "#F07820", "#F07820", "#1E1A26", "#D86C1D", "#A94E0B" },
-            { "#8B5CF6", "#8452F5", "#FFFFFF", "#774ADC", "#763FF4" },
-            { "#FACC15", "#FACC15", "#1E1A26", "#E1B813", "#7E6503" },
-            { "#67E8F9", "#67E8F9", "#1E1A26", "#5DD1E0", "#057685" },
+            { "#F07820", "#F07820", "#16181C", "#D86C1D", "#AE500C" },
+            { "#8B5CF6", "#8452F5", "#FFFFFF", "#774ADC", "#7A44F5" },
+            { "#FACC15", "#FACC15", "#16181C", "#E1B813", "#7E6503" },
+            { "#67E8F9", "#67E8F9", "#16181C", "#5DD1E0", "#057685" },
             { "#1E3A8A", "#1E3A8A", "#FFFFFF", "#1B347C", "#1E3A8A" },
-            { "#22C55E", "#22C55E", "#1E1A26", "#1FB155", "#157B3B" },
-            { "#EC4899", "#EC4899", "#1E1A26", "#D4418A", "#CD1570" },
-            { "#3B82F6", "#3B82F6", "#1E1A26", "#3575DD", "#0B5FE9" },
-            { "#FFFFFF", "#FFFFFF", "#1E1A26", "#E6E6E6", "#696969" },
+            { "#22C55E", "#22C55E", "#16181C", "#1FB155", "#157B3B" },
+            { "#EC4899", "#EC4899", "#16181C", "#D4418A", "#CD1570" },
+            { "#3B82F6", "#3B82F6", "#16181C", "#3575DD", "#0B61EE" },
+            { "#FFFFFF", "#FFFFFF", "#16181C", "#E6E6E6", "#6B6B6B" },
             { "#000000", "#000000", "#FFFFFF", "#000000", "#000000" },
         };
         static string Mul(string hex, double f)
@@ -40,13 +40,13 @@ namespace HallowSetup.Tests
 
         static void LightContrast()
         {
-            const string bg = "#F6F4FA", panel = "#FFFFFF", panel2 = "#EEEAF5", border = "#DAD3E6", text = "#1E1A26", muted = "#6B6478";
-            // the same rule as Hallow Toolkit 5.16, value for value
+            const string bg = "#F5F6F8", panel = "#FFFFFF", panel2 = "#EBEDF1", border = "#D9DDE3", text = "#16181C", muted = "#5F6570";
+            // the same rule as Hallow Toolkit 5.23, value for value
             for (int i = 0; i < Toolkit.GetLength(0); i++)
             {
                 string a = Toolkit[i, 0];
                 Ok(Look.LightFill(a) == Toolkit[i, 1] && Look.FillText(Look.LightFill(a)) == Toolkit[i, 2] && (Look.FillHover(Look.LightFill(a)) == Toolkit[i, 3] || Look.Contrast(Toolkit[i, 2], Toolkit[i, 3]) < 4.5)
-                    && Look.Darken(a, 4.5, panel2) == Toolkit[i, 4], "accent " + a + ": fill / text / hover / text accent match Hallow Toolkit 5.16");
+                    && Look.Darken(a, 4.5, panel2) == Toolkit[i, 4], "accent " + a + ": fill / text / hover / text accent match Hallow Toolkit 5.23");
             }
             var x = ThemeSrc();
             Look.Light = true;
@@ -63,9 +63,9 @@ namespace HallowSetup.Tests
                     Ok(l.Contains("<Setter Property=\"Background\" Value=\"" + fill + "\"/><Setter Property=\"BorderBrush\" Value=\"" + fill + "\"/><Setter Property=\"Foreground\" Value=\"" + ft + "\"/>")
                         && l.Contains("<Setter Property=\"Background\" Value=\"" + fh + "\"/>") && !System.Text.RegularExpressions.Regex.Match(l, "<Style x:Key=\"Accent\".*?</Style>", System.Text.RegularExpressions.RegexOptions.Singleline).Value.Contains("#1A0E04"),
                         "accent " + a + ": light theme's Accent style uses the fill, its text and its hover");
-                    // the accent as text / thin lines: HALLOW title (22 px bold = large), app icons, uninstall dialog dots, caret and focus line
+                    // the accent as text / thin lines: app icons without a picture, uninstall dialog dots, caret and focus line
                     var ta = Look.TextAccent(a);
-                    foreach (var b in new[] { bg, panel }) Ok(Look.Contrast(ta, b) >= 3, "accent " + a + ": title / icons " + ta + " >= 3:1 on " + b);
+                    foreach (var b in new[] { bg, panel }) Ok(Look.Contrast(ta, b) >= 3, "accent " + a + ": icons / dots " + ta + " >= 3:1 on " + b);
                     Ok(Look.Contrast(ta, panel) >= 3, "accent " + a + ": caret / focus line >= 3:1 in the text fields");
                 }
                 // text on every surface it sits on: window (Bg), cards / menus / tooltips / fields (Panel), buttons / combo (Panel2),

@@ -88,31 +88,31 @@ namespace HallowSetup
 
         // ---- colours ----
         public static bool Light;   // the mode the window is drawn in now
-        public static string Green { get { return Light ? ForText("#1E8E4F", "#F6F4FA") : "#6ED28C"; } }   // ok / update available
-        public static string Amber { get { return Light ? ForText("#A66A00", "#F6F4FA") : "#F0BE5A"; } }   // warnings, "Not installed"
+        public static string Green { get { return Light ? ForText("#1E8E4F", "#F5F6F8") : "#6ED28C"; } }   // ok / update available
+        public static string Amber { get { return Light ? ForText("#A66A00", "#F5F6F8") : "#F0BE5A"; } }   // warnings, "Not installed"
         public static string Red { get { return Light ? "#C2333F" : "#C8414B"; } }
         // the accent for text and thin lines (darkened in light mode so it reads on white)
         public static string TextAccent(string accent) { return Light ? ForText(accent, "#FFFFFF") : accent; }
 
         // dark value -> light value for every colour in Theme.xaml (the keys keep their names, only values swap)
         public static readonly string[,] Map = {
-            { "#16121C", "#F6F4FA" },   // Bg
-            { "#211B2A", "#FFFFFF" },   // Panel, search box
-            { "#2E2639", "#EEEAF5" },   // PanelHi
-            { "#3A3248", "#DAD3E6" },   // Line, borders, hover, scroll thumb
-            { "#ECE8F4", "#1E1A26" },   // Text
-            { "#8F88A0", "#6B6478" },   // Muted
-            { "#2A2333", "#EEEAF5" },   // button / combo
-            { "#241E2E", "#FFFFFF" },   // menus, tooltips, drop-downs
-            { "#1A1522", "#FFFFFF" },   // text field
-            { "#55496A", "#B9AECD" },   // button hover border
-            { "#58566A", "#B9B3C6" },   // switch off, scroll thumb hover
-            { "#CDCAD6", "#FFFFFF" },   // switch knob off
+            { "#0F1114", "#F5F6F8" },   // Bg
+            { "#16191D", "#FFFFFF" },   // Panel, search box
+            { "#1F2329", "#EBEDF1" },   // PanelHi
+            { "#292E35", "#D9DDE3" },   // Line, borders, hover, scroll thumb
+            { "#ECEEF1", "#16181C" },   // Text
+            { "#8F959F", "#5F6570" },   // Muted
+            { "#1E2227", "#EBEDF1" },   // button / combo
+            { "#1A1D22", "#FFFFFF" },   // menus, tooltips, drop-downs
+            { "#131518", "#FFFFFF" },   // text field
+            { "#454C56", "#B4BAC4" },   // button hover border
+            { "#555B66", "#7D838E" },   // switch off, tick box frame
+            { "#D3D6DB", "#FFFFFF" },   // switch knob off
             { "#6ED28C", "#1E8E4F" },   // switch on
             { "#C8414B", "#C2333F" },   // checked (red)
             { "#E05A64", "#D9545F" },
             { "#A98BE0", "#7A5CC0" },   // lilac
-            { "#CFC8DC", "#423B50" },   // v1.24: quiet (Ghost) button text
+            { "#C8CCD3", "#3A3F48" },   // v1.24: quiet (Ghost) button text
         };
         // Theme.xaml with the accent and (in light mode) the light palette
         public static string Theme(string xaml, string accent, bool light)
@@ -124,7 +124,7 @@ namespace HallowSetup
                 // the button hover/press overlay darkens instead of lightening
                 xaml = xaml.Replace("x:Name=\"hl\" Background=\"#FFFFFF\"", "x:Name=\"hl\" Background=\"#000000\"");
                 // the knob of the faders keeps a white fill on a light ring
-                xaml = xaml.Replace("Fill=\"#ECE8F4\" Stroke=\"#16121C\"", "Fill=\"#FFFFFF\" Stroke=\"#B9AECD\"");
+                xaml = xaml.Replace("Fill=\"#ECEEF1\" Stroke=\"#0F1114\"", "Fill=\"#FFFFFF\" Stroke=\"#B4BAC4\"");
                 // caret and focus line are thin: the darkened accent
                 xaml = Regex.Replace(xaml, "(CaretBrush\" Value=\")#F07820", "${1}" + txt, RegexOptions.IgnoreCase);
                 xaml = Regex.Replace(xaml, "(Property=\"BorderBrush\" Value=\")#F07820", "${1}" + txt, RegexOptions.IgnoreCase);
@@ -200,8 +200,8 @@ namespace HallowSetup
             double q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
             return "#" + x(Hue(p, q, h + 1.0 / 3)) + x(Hue(p, q, h)) + x(Hue(p, q, h - 1.0 / 3));
         }
-        // text on a filled accent: whichever of #1E1A26 / white reads better
-        public static string FillText(string fill) { return Contrast(fill, "#1E1A26") >= Contrast(fill, "#FFFFFF") ? "#1E1A26" : "#FFFFFF"; }
+        // text on a filled accent: whichever of #16181C / white reads better
+        public static string FillText(string fill) { return Contrast(fill, "#16181C") >= Contrast(fill, "#FFFFFF") ? "#16181C" : "#FFFFFF"; }
         // light filled accent: the real accent, unless neither text colour reaches 4.5:1 on it (e.g. violet) - then darkened for white text
         public static string LightFill(string accent) { return Contrast(accent, FillText(accent)) >= 4.5 ? accent : Darken(accent, 4.5, "#FFFFFF"); }
         // its hover: 0.9 of each channel (as Toolkit); if that takes dark text under 4.5:1 (e.g. pink #EC4899, blue #3B82F6)
