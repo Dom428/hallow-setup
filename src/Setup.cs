@@ -94,9 +94,9 @@ namespace HallowSetup
         // v1.29: Known = the newest version of each app this Setup was made with, read from its repo (the tests fail when a repo on this PC is
         // newer, so the list can't fall behind). Shown when GitHub can't be reached; GitHub's own release always wins once it answers.
         public static readonly List<HallowApp> Apps = new List<HallowApp> {
-            new HallowApp { Name = "Mixer",   Icon = "sliders",       Known = "3.35",   Desc = "Per-app volume: game, chat, music and media faders, your mic, presets and Hush" },
-            new HallowApp { Name = "Hub",     Icon = "gamepad",       Known = "2.48",   Desc = "All your games in one place, with playtime, presets and game sessions" },
-            new HallowApp { Name = "Vault",   Icon = "vault",         Known = "1.19",   Desc = "Backs up your game saves when a game closes, before Steam updates it and once a day" },
+            new HallowApp { Name = "Mixer",   Icon = "sliders",       Known = "3.36",   Desc = "Per-app volume: game, chat, music and media faders, your mic, presets and Hush" },
+            new HallowApp { Name = "Hub",     Icon = "gamepad",       Known = "2.49",   Desc = "All your games in one place, with playtime, presets and game sessions" },
+            new HallowApp { Name = "Vault",   Icon = "vault",         Known = "1.20",   Desc = "Backs up your game saves when a game closes, before Steam updates it and once a day" },
             new HallowApp { Name = "Overlay", Icon = "display",       Known = "1.29",   Desc = "A see-through stats panel over your games: FPS, temperatures, ping - anti-cheat safe" },
             new HallowApp { Name = "Remote",  Icon = "mobile-screen", Known = "1.47",   Desc = "Your phone as a remote for the Hallow apps - and the link Photos and Messages use" },
             new HallowApp { Name = "Clips",   Icon = "film",          Known = "1.19",   Desc = "Instant replay: save the last moments of your game as an MP4" },
@@ -116,14 +116,14 @@ namespace HallowSetup
             new HallowApp { Name = "Find",    Icon = "magnifying-glass", Known = "1.7", Desc = "Instant search for every file, app and setting as you type - nothing leaves the PC" },   // v1.20
             new HallowApp { Name = "Files",   Icon = "folder-open",   Known = "1.13",   Desc = "A faster file manager: tabs, dual pane, previews, two-way sync and search inside files" },   // v1.21
             new HallowApp { Name = "Net",     Icon = "gauge-high",    Known = "1.6",    Desc = "Apps online, ping to the game's server and a Wi-Fi vs internet check - no admin" },   // v1.22
-            new HallowApp { Name = "Paint",   Icon = "tool-brush",    Known = "1.6",    Desc = "A better Paint: layers, real brushes, text and adjustments" },   // v1.22
+            new HallowApp { Name = "Paint",   Icon = "tool-brush",    Known = "1.7",    Desc = "A better Paint: layers, real brushes, text and adjustments" },   // v1.22
             new HallowApp { Name = "Notes",   Icon = "file-lines",    Known = "1.6",    Desc = "A fast text and code editor: tabs, highlighting, find in files, compare" },   // v1.22
-            new HallowApp { Name = "Uninstall", Icon = "broom",       Known = "1.6",    Desc = "Removes apps completely, leftovers included, and cleans up your Android phone" },   // v1.22
+            new HallowApp { Name = "Uninstall", Icon = "broom",       Known = "1.7",    Desc = "Removes apps completely, leftovers included, and cleans up your Android phone" },   // v1.22
             new HallowApp { Name = "Doctor",  Icon = "stethoscope",   Known = "1.6",    Desc = "A crash and PC-health checkup in plain words: blue screens explained, stability history" },   // v1.23
             new HallowApp { Name = "Updates", Icon = "arrows-rotate", Known = "1.4.2",  Desc = "Every app update in one place through Windows' own app installer - never during a game" },   // v1.23
             new HallowApp { Name = "Switch",  Icon = "window-restore", Known = "1.6",   Desc = "A better Alt+Tab with live previews and search - Alt+` (Replace Alt+Tab is off by default)" },   // v1.23
             new HallowApp { Name = "Clock",   Icon = "clock",         Known = "1.7",    Desc = "Timers, alarms, a stopwatch, world clocks and a sleep timer that work around your games" },   // v1.23
-            new HallowApp { Name = "Fonts",   Icon = "font",          Known = "1.5",    Desc = "A better font manager: previews, compare, sets, install just for you (no admin)" },   // v1.23
+            new HallowApp { Name = "Fonts",   Icon = "font",          Known = "1.6",    Desc = "A better font manager: previews, compare, sets, install just for you (no admin)" },   // v1.23
             new HallowApp { Name = "Photos",  Icon = "images",        Known = "1.4",    Desc = "Private photo backup from your phone to this PC and NAS through Hallow Remote, albums too" },   // v1.25
             new HallowApp { Name = "NAS",     Icon = "server",        Known = "1.5",    Desc = "Your NAS's health and its Hallow services updated (asks first) - with Hallow NAS for Android" },   // v1.27
             new HallowApp { Name = "Printer", Icon = "print",         Known = "1.6",    Desc = "Your printers without the maker's app or an account: ink, the queue, scanning to PDF" },   // v1.27

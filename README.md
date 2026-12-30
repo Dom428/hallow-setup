@@ -27,6 +27,7 @@ Built with the C# compiler that ships with Windows (.NET Framework 4.8): run `bu
 
 ## What's new
 
+- **1.38** - Knows the newest versions of Hub (2.49), Mixer (3.36), Vault (1.20), Paint (1.7), Uninstall (1.7) and Fonts (1.6).
 - **1.37** - Knows the newest versions of Mixer (3.35) and Files (1.13).
 - **1.36** - Knows the newest version of Hub: 2.48.
 - **1.35** - Knows the newest versions: Hub 2.47, Mixer 3.33, Uninstall 1.6, Files 1.12, Photos 1.4, Financials 1.6, Remote 1.47, Updates 1.4.2, Assist 1.17, Browser 1.33, Calculator 1.5, Email 2.4, Gear 1.7, Guard 1.14, Home 1.5, Keys 2.34, Messages 1.8 and NAS 1.5. Tick boxes work for screen readers and other accessibility tools.
