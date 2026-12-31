@@ -43,6 +43,7 @@
 | **1.38** | `Known` versions: Hub 2.49, Mixer 3.36, Vault 1.20, Paint 1.7, Uninstall 1.7 and Fonts 1.6. |
 | **1.37** | `Known` versions: Mixer 3.35 and Files 1.13. |
 | **1.39** | A new look (Graphite): neutral black or clean white (the palette in Theme.xaml, its light twins in `Look.Map`), rounder corners (controls 12, sections 16, rows 12). One page, so no icon bar: the title with Check for updates and More at its right, then Install ticked; no wordmark, no lines around the title row or the status line. Look only. |
+| **1.40** | `Known` versions: Browser 1.36 and Remote 1.49. |
 
 ## Next
 
